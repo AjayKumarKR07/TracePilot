@@ -981,12 +981,18 @@ cd TracePilot
 ### Python Virtual Environment Setup
 
 **Windows PowerShell:**
+
+> ⚠️ **Windows Note:** Python 3.14 has a known `venv` bug on Windows and `uvicorn.exe` may be blocked by AppControl/AppLocker policies. Use **Python 3.11** explicitly and always start the server via `python -m uvicorn` (not the `uvicorn` binary).
+
 ```powershell
 cd backend
-python -m venv .venv
+
+# Use Python 3.11 explicitly (avoids Python 3.14 venv bug)
+C:\Users\<YourUsername>\AppData\Local\Programs\Python\Python311\python.exe -m venv .venv
+
 .\.venv\Scripts\Activate.ps1
-pip install --upgrade pip
-pip install -r requirements.txt
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
 ```
 
 **macOS / Linux:**
@@ -1037,19 +1043,34 @@ GEMINI_API_KEY=your_gemini_api_key   # Only if AI_PROVIDER=gemini
 
 ### Database Setup & Schema Migrations
 Ensure PostgreSQL is running and the database (e.g. `bugtracker_db`) exists, then run Alembic migrations:
+
+**Windows PowerShell:**
 ```powershell
+python -m alembic upgrade head
+```
+
+**macOS / Linux:**
+```bash
 alembic upgrade head
 ```
 
 Verify current revision:
 ```powershell
-alembic current
+python -m alembic current
 ```
 
 ### Launch Backend Server
+
+**Windows PowerShell** (use `python -m uvicorn` — avoids AppControl policy blocking `uvicorn.exe`):
 ```powershell
+python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+**macOS / Linux:**
+```bash
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
+
 Backend API will be accessible at: `http://127.0.0.1:8000`  
 Health check endpoint: `http://127.0.0.1:8000/health`
 
@@ -1354,7 +1375,14 @@ Fork Repository → Create Feature Branch → Develop Feature
 
 Before submitting changes:
 
+**Windows PowerShell:**
 ```powershell
+cd backend
+python -m pytest tests -q        # All 520 tests must pass
+```
+
+**macOS / Linux:**
+```bash
 cd backend
 pytest tests -q        # All 520 tests must pass
 ```
