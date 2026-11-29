@@ -19,11 +19,8 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (stored === 'light' || stored === 'dark') {
         return stored;
       }
-      if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
-        return 'light';
-      }
     } catch {
-      // Fall back to dark default if localStorage or matchMedia is inaccessible
+      // Fall back to dark default if localStorage is inaccessible
     }
     return 'dark';
   });

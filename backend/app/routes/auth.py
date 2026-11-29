@@ -103,13 +103,18 @@ async def register(
     body: RegisterRequest,
     db: AsyncSession = Depends(get_db),
 ) -> MessageResponse:
-    """Register a new user (TESTER or USER) account.
+    """Register a new user (DEVELOPER or USER) account.
 
     Validates input, hashes password, creates user, generates OTP,
-    and sends verification email. ADMIN registration is blocked.
+    and sends verification email. ADMIN registration is permanently blocked —
+    the admin account is seeded via the seed_admin.py script.
     """
-    # TODO: In production, public ADMIN registration must be disabled or restricted.
-    # Currently enabled for development/demo purposes.
+    # Hard-block ADMIN registration regardless of schema
+    if body.role == UserRole.ADMIN:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="ADMIN accounts cannot be created via public registration.",
+        )
 
     # Duplicate email check
     result = await db.execute(select(User).where(User.email == body.email))

@@ -28,9 +28,14 @@ class RegisterRequest(BaseModel):
     @field_validator("role")
     @classmethod
     def validate_role(cls, v: UserRole) -> UserRole:
-        """Enforce valid application roles for registration."""
-        if v not in (UserRole.USER, UserRole.DEVELOPER, UserRole.ADMIN):
-            raise ValueError("Role must be USER, DEVELOPER, or ADMIN.")
+        """Block public ADMIN registration — ADMIN is seeded only."""
+        if v == UserRole.ADMIN:
+            raise ValueError(
+                "ADMIN accounts cannot be created via public registration. "
+                "Contact the system administrator."
+            )
+        if v not in (UserRole.USER, UserRole.DEVELOPER):
+            raise ValueError("Role must be USER or DEVELOPER.")
         return v
 
 

@@ -1,58 +1,164 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import {
-  Activity, AlertTriangle, ArrowRight, BarChart3, Bell, Bug,
-  CheckCircle2, ChartNoAxesCombined, ClipboardList, Code2, Crown,
-  FileText, GitBranch, Key, Layers, Lock, LogIn, Menu, Moon,
-  Shield, ShieldCheck, Sparkles, Sun, Target,
-  TrendingUp, Users, Wifi, X, Zap,
+  Activity,
+  ArrowRight,
+  BarChart3,
+  Bug,
+  CheckCircle2,
+  ClipboardList,
+  Code2,
+  Crown,
+  FileText,
+  GitBranch,
+  Layers,
+  Menu,
+  Moon,
+  Plus,
+  Shield,
+  ShieldCheck,
+  Sparkles,
+  Sun,
+  Target,
+  Users,
+  Wifi,
+  X,
+  Zap,
 } from 'lucide-react';
+import { Area, AreaChart, ResponsiveContainer } from 'recharts';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../context/ThemeContext';
-import { LineChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { TracePilotLogo } from '../components/common/TracePilotLogo';
 import '../components/home/home.css';
 
-/* ─── Scroll-reveal ─── */
+/* ─── Scroll Reveal ─── */
 function useReveal(threshold = 0.1) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
+
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     const obs = new IntersectionObserver(
-      ([e]) => { if (e.isIntersecting) { setVisible(true); obs.disconnect(); } },
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVisible(true);
+          obs.disconnect();
+        }
+      },
       { threshold }
     );
     obs.observe(el);
     return () => obs.disconnect();
   }, [threshold]);
+
   return { ref, visible };
 }
-function Reveal({ children, delay = 0, className = '' }: { children: React.ReactNode; delay?: number; className?: string }) {
+
+function Reveal({
+  children,
+  delay = 0,
+  className = '',
+}: {
+  children: React.ReactNode;
+  delay?: number;
+  className?: string;
+}) {
   const { ref, visible } = useReveal();
   return (
-    <div ref={ref} className={`hp-reveal ${visible ? 'hp-in-view' : ''} ${className}`} style={{ transitionDelay: `${delay}ms` }}>
+    <div
+      ref={ref}
+      className={`hp-reveal ${visible ? 'hp-in-view' : ''} ${className}`}
+      style={{ transitionDelay: `${delay}ms` }}
+    >
       {children}
     </div>
   );
 }
 
-/* ─── Demo / sample data ─── */
-const DEMO_ISSUES = [
-  { key: 'BUG-1024', title: 'Login authentication failure', sev: 'CRITICAL', sevBg: 'rgba(239,68,68,0.15)', sevC: '#ef4444' },
-  { key: 'BUG-1025', title: 'Dashboard chart not loading',  sev: 'HIGH',     sevBg: 'rgba(249,115,22,0.15)', sevC: '#f97316' },
-  { key: 'BUG-1026', title: 'File upload timeout error',    sev: 'MEDIUM',   sevBg: 'rgba(245,158,11,0.15)', sevC: '#f59e0b' },
-  { key: 'FEAT-088', title: 'Export issues to CSV',         sev: 'LOW',      sevBg: 'rgba(99,102,241,0.15)', sevC: '#818cf8' },
-];
-const DEMO_CHART = [
-  { w: 'W1', v: 58 }, { w: 'W2', v: 65 }, { w: 'W3', v: 62 },
-  { w: 'W4', v: 74 }, { w: 'W5', v: 80 }, { w: 'W6', v: 88 },
-  { w: 'W7', v: 84 }, { w: 'W8', v: 93 }, { w: 'W9', v: 97 },
+/* ─── Demo Preview Data ─── */
+interface DemoIssue {
+  key: string;
+  title: string;
+  sev: 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
+  sevBg: string;
+  sevC: string;
+  status: string;
+  assignee: string;
+  points: number;
+  env: string;
+}
+
+const DEMO_ISSUES: DemoIssue[] = [
+  {
+    key: 'TP-1024',
+    title: 'OAuth refresh token race condition on tab restore',
+    sev: 'CRITICAL',
+    sevBg: 'rgba(239,68,68,0.16)',
+    sevC: '#ef4444',
+    status: 'IN_TESTING',
+    assignee: 'Elena Vance (Developer)',
+    points: 5,
+    env: 'Production API v2.4',
+  },
+  {
+    key: 'TP-1025',
+    title: 'Sprint burndown chart empty state for Day 1',
+    sev: 'HIGH',
+    sevBg: 'rgba(249,115,22,0.16)',
+    sevC: '#f97316',
+    status: 'IN_DEVELOPMENT',
+    assignee: 'Marcus Chen (Developer)',
+    points: 3,
+    env: 'React SPA v1.8',
+  },
+  {
+    key: 'TP-1026',
+    title: 'Attachment upload returns 413 cleanly above 10MB',
+    sev: 'MEDIUM',
+    sevBg: 'rgba(245,158,11,0.16)',
+    sevC: '#f59e0b',
+    status: 'IN_REVIEW',
+    assignee: 'Priya Nair (Developer)',
+    points: 2,
+    env: 'FastAPI Worker',
+  },
+  {
+    key: 'TP-1027',
+    title: 'Export sprint summary PDF with ReportLab footer',
+    sev: 'LOW',
+    sevBg: 'rgba(99,102,241,0.16)',
+    sevC: '#818cf8',
+    status: 'RESOLVED',
+    assignee: 'Devon Park (Developer)',
+    points: 2,
+    env: 'Reporting Service',
+  },
 ];
 
-/* ─── Navbar ─── */
-function Navbar({ onNav, onSignIn, onGetStarted, isAuthenticated, user, dashPath }: {
+const DEMO_CHART = [
+  { w: 'W1', v: 58 },
+  { w: 'W2', v: 65 },
+  { w: 'W3', v: 62 },
+  { w: 'W4', v: 74 },
+  { w: 'W5', v: 80 },
+  { w: 'W6', v: 88 },
+  { w: 'W7', v: 84 },
+  { w: 'W8', v: 93 },
+  { w: 'W9', v: 97 },
+];
+
+type PreviewTab = 'overview' | 'sprints' | 'ai' | 'security';
+
+/* ─── Floating Pill Navbar ─── */
+function Navbar({
+  onNav,
+  onSignIn,
+  onGetStarted,
+  isAuthenticated,
+  user,
+  dashPath,
+}: {
   onNav: (id: string) => void;
   onSignIn: () => void;
   onGetStarted: () => void;
@@ -64,338 +170,275 @@ function Navbar({ onNav, onSignIn, onGetStarted, isAuthenticated, user, dashPath
   const navigate = useNavigate();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+
   useEffect(() => {
-    const h = () => setScrolled(window.scrollY > 8);
-    window.addEventListener('scroll', h, { passive: true });
-    return () => window.removeEventListener('scroll', h);
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
   const links = [
-    { id: 'home',      label: 'Home' },
-    { id: 'features',  label: 'Features' },
-    { id: 'workflow',  label: 'Workflow' },
-    { id: 'analytics', label: 'Analytics' },
-    { id: 'sprints',   label: 'Sprints' },
+    { id: 'architecture', label: 'Platform' },
+    { id: 'workspaces', label: 'Workspaces' },
+    { id: 'preview', label: 'Preview' },
+    { id: 'ai-engine', label: 'AI Engine' },
+    { id: 'faqs', label: 'FAQs' },
   ];
+
   return (
     <>
-      <nav className={`hp-nav${scrolled ? ' hp-nav--scrolled' : ''}`} aria-label="Main navigation">
+      <nav
+        className={`hp-nav${scrolled ? ' hp-nav--scrolled hp-nav--light-text' : ''}`}
+        aria-label="Main navigation"
+      >
         <div className="hp-nav-inner">
           <button className="hp-nav-brand" onClick={() => onNav('home')} aria-label="TracePilot home">
-            <TracePilotLogo size={26} />
+            <span className="hp-brand-mark">
+              <TracePilotLogo size={18} />
+            </span>
             <span className="hp-nav-brand-name">TracePilot</span>
           </button>
-          <div className="hp-nav-links">
-            {links.map(l => <button key={l.id} className="hp-nav-link" onClick={() => onNav(l.id)}>{l.label}</button>)}
+
+          <div className="hp-nav-pill">
+            {links.map((l) => (
+              <button key={l.id} className="hp-nav-link" onClick={() => onNav(l.id)}>
+                <span>{l.label}</span>
+                <span className="hp-nav-diamond" aria-hidden="true">◇</span>
+              </button>
+            ))}
           </div>
+
           <div className="hp-nav-actions">
-            <button className="hp-theme-btn" onClick={toggleTheme} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}>
+            <button
+              className="hp-theme-btn"
+              onClick={toggleTheme}
+              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+              title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+            >
               {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
             </button>
+
             {isAuthenticated && user ? (
-              <button className="hp-btn-primary" onClick={() => navigate(dashPath)}>Dashboard <ArrowRight size={13} /></button>
+              <button className="hp-nav-cta-outline" onClick={() => navigate(dashPath)}>
+                Dashboard <ArrowRight size={14} />
+              </button>
             ) : (
               <>
-                <button className="hp-btn-ghost" onClick={onSignIn}><LogIn size={14} /> Sign In</button>
-                <button className="hp-btn-primary" onClick={onGetStarted}>Get Started <ArrowRight size={13} /></button>
+                <button className="hp-nav-ghost-btn" onClick={onSignIn}>
+                  Sign In
+                </button>
+                <button className="hp-nav-cta-outline" onClick={onGetStarted}>
+                  Get Started
+                </button>
               </>
             )}
-            <button className="hp-nav-mobile-btn" onClick={() => setOpen(v => !v)} aria-label="Toggle menu" aria-expanded={open}>
-              {open ? <X size={20} /> : <Menu size={20} />}
+
+            <button
+              className="hp-nav-mobile-btn"
+              onClick={() => setOpen((v) => !v)}
+              aria-label="Toggle menu"
+              aria-expanded={open}
+            >
+              {open ? <X size={19} /> : <Menu size={19} />}
             </button>
           </div>
         </div>
       </nav>
+
       {open && (
         <div className="hp-nav-mobile-menu">
-          {links.map(l => <button key={l.id} className="hp-nav-mobile-link" onClick={() => { onNav(l.id); setOpen(false); }}>{l.label}</button>)}
-          <hr style={{ border: 'none', borderTop: '1px solid var(--hp-border)', margin: '0.25rem 0' }} />
-          {isAuthenticated && user
-            ? <button className="hp-nav-mobile-link" onClick={() => { navigate(dashPath); setOpen(false); }}>Dashboard</button>
-            : <>
-                <button className="hp-nav-mobile-link" onClick={() => { onSignIn(); setOpen(false); }}>Sign In</button>
-                <button className="hp-btn-primary hp-btn-lg" style={{ marginTop: '0.5rem', width: '100%', justifyContent: 'center' }} onClick={() => { onGetStarted(); setOpen(false); }}>Get Started</button>
-              </>
-          }
+          {links.map((l) => (
+            <button
+              key={l.id}
+              className="hp-nav-mobile-link"
+              onClick={() => {
+                onNav(l.id);
+                setOpen(false);
+              }}
+            >
+              {l.label}
+            </button>
+          ))}
+          <hr style={{ border: 'none', borderTop: '1px solid rgba(255,255,255,0.1)', margin: '0.35rem 0' }} />
+          {isAuthenticated && user ? (
+            <button
+              className="hp-btn-white"
+              style={{ width: '100%', justifyContent: 'center' }}
+              onClick={() => {
+                navigate(dashPath);
+                setOpen(false);
+              }}
+            >
+              Open Dashboard
+            </button>
+          ) : (
+            <>
+              <button
+                className="hp-nav-mobile-link"
+                onClick={() => {
+                  onSignIn();
+                  setOpen(false);
+                }}
+              >
+                Sign In
+              </button>
+              <button
+                className="hp-btn-white"
+                style={{ width: '100%', justifyContent: 'center', marginTop: '0.35rem' }}
+                onClick={() => {
+                  onGetStarted();
+                  setOpen(false);
+                }}
+              >
+                Get Started Free
+              </button>
+            </>
+          )}
         </div>
       )}
     </>
   );
 }
 
-/* ─── Product Preview (hero dashboard mock) ─── */
-function ProductPreview() {
-  const health = [
-    { label: 'Critical', n: 3,  pct: 12, c: '#ef4444' },
-    { label: 'High',     n: 7,  pct: 29, c: '#f97316' },
-    { label: 'Medium',   n: 11, pct: 46, c: '#f59e0b' },
-    { label: 'Low',      n: 3,  pct: 12, c: '#818cf8' },
-  ];
-  return (
-    <div className="hp-preview-wrap">
-      <div className="hp-preview-glow" aria-hidden="true" />
-      <div className="hp-preview-frame" role="img" aria-label="TracePilot product preview — sample data">
-        {/* Window bar */}
-        <div className="hp-preview-bar">
-          <div className="hp-pw-dot hp-pw-dot-r" aria-hidden="true" />
-          <div className="hp-pw-dot hp-pw-dot-a" aria-hidden="true" />
-          <div className="hp-pw-dot hp-pw-dot-g" aria-hidden="true" />
-          <span className="hp-pw-title">TracePilot &mdash; Overview</span>
-          <span className="hp-pw-badge">
-            <span className="hp-pw-badge-dot" aria-hidden="true" />
-            DEMO PREVIEW
-          </span>
-        </div>
-        {/* Body — sidebar / main / chart panel */}
-        <div className="hp-preview-body">
-          {/* Sidebar */}
-          <div className="hp-preview-sidebar" aria-hidden="true">
-            {[
-              { icon: <BarChart3 size={13} />, label: 'Overview', active: true },
-              { icon: <Bug size={13} />, label: 'Issues' },
-              { icon: <GitBranch size={13} />, label: 'Sprints' },
-              { icon: <Bell size={13} />, label: 'Notifications' },
-              { icon: <Users size={13} />, label: 'Team' },
-              { icon: <Shield size={13} />, label: 'Security' },
-            ].map(n => (
-              <div key={n.label} className={`hp-pw-nav-item${n.active ? ' active' : ''}`}>
-                {n.icon} {n.label}
-              </div>
-            ))}
-          </div>
-          {/* Main */}
-          <div className="hp-preview-main">
-            <div className="hp-pw-stats-row">
-              {[
-                { v: '24',  l: 'Issues' },
-                { v: '17',  l: 'Resolved' },
-                { v: '7',   l: 'Open' },
-                { v: '86%', l: 'Sprint' },
-              ].map(s => (
-                <div key={s.l} className="hp-pw-stat">
-                  <div className="hp-pw-stat-v">{s.v}</div>
-                  <div className="hp-pw-stat-l">{s.l}</div>
-                </div>
-              ))}
-            </div>
-            <div className="hp-pw-section-label">Recent Issues</div>
-            {DEMO_ISSUES.map(i => (
-              <div key={i.key} className="hp-pw-issue-row">
-                <span className="hp-pw-issue-key">{i.key}</span>
-                <span className="hp-pw-issue-title">{i.title}</span>
-                <span className="hp-pw-badge-sev" style={{ background: i.sevBg, color: i.sevC }}>{i.sev}</span>
-              </div>
-            ))}
-            <div style={{ marginTop: '1rem', height: '64px' }} aria-hidden="true">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={DEMO_CHART}>
-                  <Line type="monotone" dataKey="v" stroke="#3b82f6" strokeWidth={2} dot={false} />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-          {/* Chart panel — Issue Health */}
-          <div className="hp-preview-chart-panel" aria-hidden="true">
-            <div className="hp-pw-section-label" style={{ marginBottom: '0.65rem' }}>Issue Health</div>
-            {health.map(h => (
-              <div key={h.label} className="hp-pw-health-row">
-                <span className="hp-pw-health-label">{h.label}</span>
-                <div className="hp-pw-health-bar">
-                  <div className="hp-pw-health-fill" style={{ width: `${h.pct}%`, background: h.c }} />
-                </div>
-                <span className="hp-pw-health-n">{h.n}</span>
-              </div>
-            ))}
-            <div style={{ marginTop: '1.25rem' }}>
-              <div className="hp-pw-section-label" style={{ marginBottom: '0.5rem' }}>Sprint Health</div>
-              <div style={{ textAlign: 'center' }}>
-                <div style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--hp-text)', letterSpacing: '-0.04em' }}>86%</div>
-                <div style={{ fontSize: '0.6rem', color: 'var(--hp-text-3)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>On Track</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
+/* ─── 3D Studio Hero Stage (Dribbble 00:00 - 00:03) ─── */
+function HeroStage({ onGetStarted, onExplore }: { onGetStarted: () => void; onExplore: () => void }) {
+  const stageRef = useRef<HTMLElement>(null);
 
-/* ─── Hero ─── */
-function Hero({ onGetStarted, onExplore }: { onGetStarted: () => void; onExplore: () => void }) {
+  const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
+    const el = stageRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+    const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+    el.style.setProperty('--mx', nx.toFixed(3));
+    el.style.setProperty('--my', ny.toFixed(3));
+  };
+
+  const handleMouseLeave = () => {
+    const el = stageRef.current;
+    if (!el) return;
+    el.style.setProperty('--mx', '0');
+    el.style.setProperty('--my', '0');
+  };
+
   return (
-    <section id="home" className="hp-hero-wrap" aria-labelledby="hero-h1">
-      <div className="hp-hero-radial" aria-hidden="true" />
-      {/* Arc rings */}
-      <div className="hp-arc-wrap" aria-hidden="true">
-        <div className="hp-arc-ring" /><div className="hp-arc-dot" />
-        <div className="hp-arc-ring" />
-        <div className="hp-arc-ring" />
-        <div className="hp-arc-ring" />
+    <section
+      id="home"
+      ref={stageRef}
+      className="hp-hero-stage"
+      aria-labelledby="hero-h1"
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+    >
+      <div className="hp-hero-3d-canvas" aria-hidden="true">
+        <img
+          src="/3d/hero-3d-glass.jpg"
+          alt=""
+          className="hp-hero-3d-media"
+          draggable={false}
+        />
+      </div>
+      <div className="hp-hero-spotlight" aria-hidden="true" />
+
+      <div className="hp-hero-crystal-tag hp-hero-crystal-left" aria-hidden="true">
+        <Bug size={12} /> SQLSTATE 23505 Safe
+      </div>
+      <div className="hp-hero-crystal-tag hp-hero-crystal-right" aria-hidden="true">
+        <ShieldCheck size={12} /> 6-State Sprint FSM
       </div>
 
-      <div className="hp-hero-inner hp-anim-in" style={{ animationDelay: '0.05s' }}>
-        <div className="hp-eyebrow">
-          <span className="hp-eyebrow-dot" aria-hidden="true" />
-          Intelligent Software Management
-          <span className="hp-eyebrow-dot" aria-hidden="true" />
-        </div>
+      <div className="hp-hero-inner">
         <h1 className="hp-hero-h1" id="hero-h1">
-          Track Bugs.<br />
-          <span className="hp-hero-accent">Ship Better</span><br />
-          Software.
+          Track Bugs.<br />Ship Faster.
         </h1>
         <p className="hp-hero-sub">
-          TracePilot brings issues, projects, Agile sprints, analytics, and real-time collaboration into one powerful workspace.
+          The intelligent defect tracking and Agile sprint layer for modern software engineering teams.
         </p>
         <div className="hp-hero-actions">
-          <button className="hp-btn-primary hp-btn-lg" onClick={onGetStarted}>
-            Get Started Free <ArrowRight size={16} aria-hidden="true" />
+          <button className="hp-btn-white" onClick={onGetStarted}>
+            Get Started Free
           </button>
-          <button className="hp-btn-secondary hp-btn-lg" onClick={onExplore}>
-            Explore Product
+          <button className="hp-btn-obsidian" onClick={onExplore}>
+            Explore Workspace
           </button>
         </div>
-        <div className="hp-hero-caps">
-          <span className="hp-hero-cap"><span className="hp-hero-cap-dot" aria-hidden="true" />Issue Tracking</span>
-          <span className="hp-hero-cap"><span className="hp-hero-cap-dot" aria-hidden="true" />Sprint Management</span>
-          <span className="hp-hero-cap"><span className="hp-hero-cap-dot" aria-hidden="true" />Real-Time Analytics</span>
-        </div>
-      </div>
-
-      <ProductPreview />
-    </section>
-  );
-}
-
-/* ─── Capability Strip ─── */
-function CapabilityStrip() {
-  const items = [
-    { icon: <Bug size={13} />, label: 'Issue Tracking' },
-    { icon: <GitBranch size={13} />, label: 'Sprint Management' },
-    { icon: <BarChart3 size={13} />, label: 'Analytics' },
-    { icon: <Wifi size={13} />, label: 'Real-Time Updates' },
-    { icon: <ShieldCheck size={13} />, label: 'Role-Based Access' },
-    { icon: <FileText size={13} />, label: 'Audit Trail' },
-  ];
-  return (
-    <div className="hp-strip" aria-label="Platform capabilities">
-      <div className="hp-strip-label">Built for Modern Software Teams</div>
-      <div className="hp-strip-items">
-        {items.map(i => (
-          <span key={i.label} className="hp-strip-item" aria-label={i.label}>
-            {i.icon} {i.label}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/* ─── Platform Capabilities (3 large cards) ─── */
-function PlatformCapabilities({ onNav }: { onNav: (id: string) => void }) {
-  const cards = [
-    {
-      icon: <Bug size={20} aria-hidden="true" />,
-      title: 'Intelligent Issue Tracking',
-      desc: 'Track bugs, tasks, and feature requests with priority, severity, comments, attachments, and workflow states.',
-      id: 'features',
-    },
-    {
-      icon: <Layers size={20} aria-hidden="true" />,
-      title: 'Agile Sprint Management',
-      desc: 'Plan sprints, manage backlog issues, track capacity, monitor progress, and roll over unfinished work.',
-      id: 'sprints',
-    },
-    {
-      icon: <ChartNoAxesCombined size={20} aria-hidden="true" />,
-      title: 'Real-Time Analytics',
-      desc: 'Monitor resolution trends, issue health, sprint progress, and project performance in one view.',
-      id: 'analytics',
-    },
-  ];
-  return (
-    <section className="hp-container hp-section-py" id="features" aria-labelledby="cap-h2">
-      <Reveal>
-        <div className="hp-eyebrow"><span className="hp-eyebrow-dot" aria-hidden="true" />Platform Capabilities</div>
-        <h2 className="hp-h2" id="cap-h2">Everything teams need to manage<br />software delivery end-to-end.</h2>
-        <p className="hp-h2-sub" style={{ marginBottom: '2.5rem' }}>
-          From issue discovery to resolution, TracePilot connects every step of your engineering workflow.
-        </p>
-      </Reveal>
-      <div className="hp-cap-grid">
-        {cards.map((c, i) => (
-          <Reveal key={c.title} delay={i * 70}>
-            <div className="hp-cap-card">
-              <div className="hp-cap-icon">{c.icon}</div>
-              <div className="hp-cap-title">{c.title}</div>
-              <p className="hp-cap-desc">{c.desc}</p>
-              <button className="hp-cap-link" onClick={() => onNav(c.id)} aria-label={`Explore ${c.title}`}>
-                EXPLORE <ArrowRight size={12} aria-hidden="true" />
-              </button>
-            </div>
-          </Reveal>
-        ))}
       </div>
     </section>
   );
 }
 
-/* ─── Feature Grid (2×3) ─── */
-function FeatureGrid() {
-  const feats = [
-    { icon: <Bug size={16} />, title: 'Issue Tracking', desc: 'Report, triage, and resolve bugs with full workflow support.' },
-    { icon: <ClipboardList size={16} />, title: 'Sprint Planning', desc: 'Plan sprints, assign backlog issues, and track capacity.' },
-    { icon: <BarChart3 size={16} />, title: 'Burndown Analytics', desc: 'Visualize sprint progress and resolution rates in real time.' },
-    { icon: <Bell size={16} />, title: 'Notifications', desc: 'Real-time alerts for issue, sprint, and assignment events.' },
-    { icon: <Sparkles size={16} />, title: 'AI Assistant', desc: 'Ask questions about issues, sprints, and metrics with built-in AI.' },
-    { icon: <ShieldCheck size={16} />, title: 'Role-Based Security', desc: 'Secure access control for admins, developers, and users.' },
-  ];
-  return (
-    <section className="hp-container" style={{ paddingBottom: '7rem' }} aria-labelledby="feat-h2">
-      <Reveal>
-        <div className="hp-eyebrow"><span className="hp-eyebrow-dot" aria-hidden="true" />Engineering Workflow</div>
-        <h2 className="hp-h2" id="feat-h2" style={{ marginBottom: '2rem' }}>Built for how engineering<br />teams actually work.</h2>
-      </Reveal>
-      <div className="hp-feat-grid">
-        {feats.map((f, i) => (
-          <Reveal key={f.title} delay={i * 50}>
-            <div className="hp-feat-card">
-              <div className="hp-feat-icon">{f.icon}</div>
-              <div className="hp-feat-title">{f.title}</div>
-              <p className="hp-feat-desc">{f.desc}</p>
-            </div>
-          </Reveal>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-/* ─── Why TracePilot ─── */
-function WhySection() {
+/* ─── Kinetic 3D Stat Switcher (Dribbble 00:04 - 00:07) ─── */
+function KineticStatSection() {
   const pillars = [
-    { n: '01', title: 'One Workspace', desc: 'Projects, issues, sprints, analytics, and collaboration in one platform.' },
-    { n: '02', title: 'Real-Time Visibility', desc: 'Track issue and sprint activity as work progresses.' },
-    { n: '03', title: 'Smarter Delivery', desc: 'Use analytics and workflow insights to understand delivery performance.' },
+    {
+      verb: 'Resolve',
+      noun: 'bugs with us',
+      icon: <Bug size={24} />,
+      value: '97%',
+      caption: 'Sprint Defect Resolution Rate',
+      label: 'Defects',
+    },
+    {
+      verb: 'Ship',
+      noun: 'sprints with us',
+      icon: <Zap size={24} />,
+      value: '6-State',
+      caption: 'Approval-Guarded Sprint FSM',
+      label: 'Sprints',
+    },
+    {
+      verb: 'Verify',
+      noun: 'code with us',
+      icon: <ShieldCheck size={24} />,
+      value: '520+',
+      caption: 'Automated Pytest Checks Passing',
+      label: 'Tests',
+    },
   ];
+
+  const [idx, setIdx] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setIdx((prev) => (prev + 1) % pillars.length);
+    }, 3600);
+    return () => window.clearInterval(timer);
+  }, [pillars.length]);
+
+  const current = pillars[idx];
+
   return (
-    <section className="hp-container hp-section-py" aria-labelledby="why-h2">
+    <section className="hp-kinetic-wrap" aria-label="Platform highlights">
       <Reveal>
-        <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
-          <div className="hp-eyebrow" style={{ justifyContent: 'center' }}>
-            <span className="hp-eyebrow-dot" aria-hidden="true" />Why TracePilot?
-          </div>
-          <h2 className="hp-h2 hp-h2-center" id="why-h2">One workspace for the complete<br />software delivery lifecycle.</h2>
+        <div className="hp-kinetic-phrase">
+          <span>{current.verb}</span>
+          <button
+            type="button"
+            className="hp-keycap-3d"
+            onClick={() => setIdx((prev) => (prev + 1) % pillars.length)}
+            aria-label="Switch highlight metric"
+            title="Click to cycle metric"
+          >
+            {current.icon}
+          </button>
+          <span className="hp-kinetic-highlight">{current.noun}</span>
         </div>
-      </Reveal>
-      <Reveal delay={100}>
-        <div className="hp-why-grid" style={{ position: 'relative' }}>
-          <div className="hp-why-connector" aria-hidden="true" />
+
+        <div className="hp-kinetic-divider" aria-hidden="true" />
+
+        <div className="hp-kinetic-val">{current.value}</div>
+        <div className="hp-kinetic-caption">{current.caption}</div>
+
+        <div className="hp-kinetic-dots">
           {pillars.map((p, i) => (
-            <div key={p.n} className="hp-why-item" style={{ borderLeft: i > 0 ? '1px solid var(--hp-border)' : 'none' }}>
-              <div className="hp-why-num-badge" aria-hidden="true">{p.n}</div>
-              <div className="hp-why-title">{p.title}</div>
-              <p className="hp-why-desc">{p.desc}</p>
-            </div>
+            <button
+              key={p.label}
+              type="button"
+              onClick={() => setIdx(i)}
+              className={`hp-kinetic-dot${idx === i ? ' active' : ''}`}
+            >
+              {p.label}
+            </button>
           ))}
         </div>
       </Reveal>
@@ -403,219 +446,161 @@ function WhySection() {
   );
 }
 
-/* ─── Workflow ─── */
-function WorkflowSection() {
-  const steps = [
-    { n: '01', icon: <ClipboardList size={16} />, title: 'Backlog',         desc: 'Issues collected and prioritized.' },
-    { n: '02', icon: <Target size={16} />,         title: 'Sprint Planning', desc: 'Items selected, effort estimated.' },
-    { n: '03', icon: <Activity size={16} />,       title: 'Active Sprint',   desc: 'Development progresses.' },
-    { n: '04', icon: <CheckCircle2 size={16} />,   title: 'Resolution',      desc: 'Issues fixed and resolved.' },
-    { n: '05', icon: <BarChart3 size={16} />,      title: 'Analytics',       desc: 'Velocity and health reviewed.' },
-    { n: '06', icon: <Zap size={16} />,             title: 'Release',         desc: 'Sprint complete. Next begins.' },
-  ];
+/* ─── Dual 3D Bento Showcase (Dribbble 00:08 - 00:09) ─── */
+function BentoShowcaseSection() {
   return (
-    <section className="hp-container hp-section-py" id="workflow" aria-labelledby="wf-h2">
+    <section className="hp-container hp-section-py" id="architecture" aria-labelledby="bento-h2">
       <Reveal>
-        <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
-          <div className="hp-eyebrow" style={{ justifyContent: 'center' }}>
-            <span className="hp-eyebrow-dot" aria-hidden="true" />Product Workflow
-          </div>
-          <h2 className="hp-h2 hp-h2-center" id="wf-h2">From Backlog to Release</h2>
-          <p className="hp-h2-sub hp-h2-sub-center" style={{ marginTop: '0.75rem' }}>A structured path from planning to delivery.</p>
-        </div>
-      </Reveal>
-      <Reveal delay={100}>
-        <div className="hp-wf-steps" style={{ position: 'relative' }}>
-          <div className="hp-wf-connector" aria-hidden="true" />
-          {steps.map(s => (
-            <div key={s.n} className="hp-wf-step">
-              <div className="hp-wf-num">{s.n}</div>
-              <div className="hp-wf-icon" aria-hidden="true">{s.icon}</div>
-              <div className="hp-wf-title">{s.title}</div>
-              <div className="hp-wf-desc">{s.desc}</div>
-            </div>
-          ))}
-        </div>
-      </Reveal>
-    </section>
-  );
-}
-
-/* ─── Delivery at a Glance ─── */
-function DeliverySection() {
-  const cards = [
-    {
-      title: 'Issue Health',
-      rows: [
-        { label: 'Open',        val: '7',  pct: 29, c: '#3b82f6' },
-        { label: 'In Progress', val: '4',  pct: 17, c: '#f59e0b' },
-        { label: 'Resolved',    val: '17', pct: 71, c: '#10b981' },
-      ],
-    },
-    {
-      title: 'Sprint Health',
-      rows: [
-        { label: 'Completed',  val: '17', pct: 71, c: '#10b981' },
-        { label: 'Remaining',  val: '7',  pct: 29, c: '#6366f1' },
-        { label: 'Capacity',   val: '240h',pct: 86, c: '#3b82f6' },
-      ],
-    },
-    {
-      title: 'Resolution Performance',
-      rows: [
-        { label: 'Resolution Rate',  val: '86%', pct: 86, c: '#10b981' },
-        { label: 'Avg. Resolution',  val: '1.8d', pct: 55, c: '#3b82f6' },
-        { label: 'Critical Fixed',   val: '100%', pct: 100, c: '#22c55e' },
-      ],
-    },
-    {
-      title: 'Project Visibility',
-      rows: [
-        { label: 'Active Projects', val: '3',  pct: 60, c: '#6366f1' },
-        { label: 'Total Issues',    val: '24', pct: 75, c: '#3b82f6' },
-        { label: 'Sprint Velocity', val: '17', pct: 85, c: '#10b981' },
-      ],
-    },
-  ];
-  return (
-    <section className="hp-container hp-section-py" aria-labelledby="delivery-h2">
-      <Reveal>
-        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '2rem' }}>
-          <div>
-            <div className="hp-eyebrow"><span className="hp-eyebrow-dot" aria-hidden="true" />Delivery at a Glance</div>
-            <h2 className="hp-h2" id="delivery-h2">Workspace metrics<br />in one view.</h2>
-          </div>
-          <span className="hp-demo-tag">SAMPLE DATA</span>
-        </div>
-      </Reveal>
-      <div className="hp-delivery-grid">
-        {cards.map((c, i) => (
-          <Reveal key={c.title} delay={i * 60}>
-            <div className="hp-delivery-card">
-              <div className="hp-delivery-title">{c.title}</div>
-              {c.rows.map(r => (
-                <div key={r.label}>
-                  <div className="hp-delivery-row">
-                    <span className="hp-delivery-row-label">{r.label}</span>
-                    <span className="hp-delivery-row-val">{r.val}</span>
-                  </div>
-                  <div className="hp-delivery-bar">
-                    <div className="hp-delivery-fill" style={{ width: `${r.pct}%`, background: r.c }} />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Reveal>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-/* ─── Analytics Showcase ─── */
-function AnalyticsSection() {
-  const metrics = [
-    { icon: <TrendingUp size={16} />, iconBg: 'rgba(16,185,129,0.12)', iconC: '#10b981', val: '97%',  label: 'Resolution Rate' },
-    { icon: <Bug size={16} />,        iconBg: 'rgba(59,130,246,0.12)', iconC: '#3b82f6', val: '24',   label: 'Active Issues' },
-    { icon: <GitBranch size={16} />,  iconBg: 'rgba(99,102,241,0.12)', iconC: '#818cf8', val: '3',    label: 'Active Projects' },
-    { icon: <Activity size={16} />,   iconBg: 'rgba(245,158,11,0.12)', iconC: '#f59e0b', val: '86%',  label: 'Sprint Completion' },
-  ];
-  return (
-    <section className="hp-container hp-section-py" id="analytics" aria-labelledby="analytics-h2">
-      <Reveal>
-        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '2.5rem' }}>
-          <div>
-            <div className="hp-eyebrow"><span className="hp-eyebrow-dot" aria-hidden="true" />Analytics</div>
-            <h2 className="hp-h2" id="analytics-h2">
-              See Everything.<br />
-              <span className="hp-hero-accent">Fix Faster.</span>
-            </h2>
-            <p className="hp-h2-sub">Turn issue and sprint activity into actionable engineering visibility.</p>
-          </div>
-          <span className="hp-demo-tag">DEMO DATA</span>
-        </div>
-      </Reveal>
-      <div className="hp-analytics-split">
-        {/* Chart */}
-        <Reveal>
-          <div className="hp-analytics-chart-card">
-            <div className="hp-analytics-chart-title">Resolution Rate Trend</div>
-            <div className="hp-analytics-chart-sub">Weekly issue resolution rate across all projects</div>
-            <div style={{ height: '200px' }} aria-hidden="true">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={DEMO_CHART}>
-                  <XAxis dataKey="w" tick={{ fontSize: 10, fill: 'var(--hp-text-3)' }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 10, fill: 'var(--hp-text-3)' }} axisLine={false} tickLine={false} domain={[50, 100]} />
-                  <Line type="monotone" dataKey="v" stroke="#3b82f6" strokeWidth={2.5} dot={{ fill: '#3b82f6', r: 3 }} />
-                  <Tooltip
-                    contentStyle={{ background: 'rgba(5,11,20,0.95)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 8, fontSize: '0.78rem' }}
-                    labelStyle={{ color: 'var(--hp-text-3)' }}
-                    formatter={(v: number) => [`${v}%`, 'Resolution Rate']}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-        </Reveal>
-        {/* Metrics */}
-        <Reveal delay={100}>
-          <div className="hp-metrics-stack">
-            {metrics.map(m => (
-              <div key={m.label} className="hp-metric-card">
-                <div className="hp-metric-icon" style={{ background: m.iconBg, color: m.iconC }}>{m.icon}</div>
-                <div>
-                  <div className="hp-metric-val">{m.val}</div>
-                  <div className="hp-metric-label">{m.label}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </Reveal>
-      </div>
-    </section>
-  );
-}
-
-/* ─── Roles ─── */
-function RoleSection() {
-  const roles = [
-    {
-      icon: <Crown size={22} aria-hidden="true" />, tag: 'Administrator', title: 'Admin', subtitle: 'Full system control',
-      perms: ['Manage users and permissions', 'Create and manage projects', 'Plan and oversee sprints', 'Monitor system analytics', 'Review audit activity', 'Configure workflows'],
-    },
-    {
-      icon: <Code2 size={22} aria-hidden="true" />, tag: 'Developer', title: 'Developer', subtitle: 'Build. Fix. Deliver.',
-      perms: ['Investigate reported defects', 'Work on assigned issues', 'Update issue progress', 'Validate fixes', 'Manage sprint work', 'Collaborate through comments'],
-    },
-    {
-      icon: <Users size={22} aria-hidden="true" />, tag: 'User', title: 'User', subtitle: 'Report. Track. Verify.',
-      perms: ['Submit detailed issues', 'Track resolution progress', 'Add comments', 'Upload screenshots', 'Receive notifications', 'Verify reported fixes'],
-    },
-  ];
-  return (
-    <section className="hp-container hp-section-py" aria-labelledby="roles-h2">
-      <Reveal>
-        <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
-          <div className="hp-eyebrow" style={{ justifyContent: 'center' }}>
-            <span className="hp-eyebrow-dot" aria-hidden="true" />Role Experience
-          </div>
-          <h2 className="hp-h2 hp-h2-center" id="roles-h2">Built for Every Role</h2>
-          <p className="hp-h2-sub hp-h2-sub-center" style={{ marginTop: '0.75rem' }}>
-            Dedicated workflows and permissions for each team member type.
+        <div style={{ textAlign: 'center' }}>
+          <span className="hp-pill-tag">Core Architecture</span>
+          <h2 className="hp-h2 hp-h2-center" id="bento-h2">Start shipping now</h2>
+          <p className="hp-h2-sub hp-h2-sub-center">
+            From concurrent-safe issue keys to formal sprint approval gates — everything your team needs to move cleanly from bug discovery to release.
           </p>
         </div>
       </Reveal>
+
+      <div className="hp-bento-3d-grid">
+        <Reveal delay={40}>
+          <div className="hp-bento-3d-card">
+            <img
+              src="/3d/bento-3d-layers.jpg"
+              alt="3D stacked glass architecture rings"
+              className="hp-bento-3d-img"
+              draggable={false}
+            />
+            <div className="hp-bento-3d-overlay" aria-hidden="true" />
+            <div className="hp-bento-3d-content">
+              <div className="hp-bento-3d-title">Concurrent-Safe Defect Engine</div>
+              <p className="hp-bento-3d-desc">
+                Atomic PostgreSQL savepoint issue keys, full triage FSM, backlog eligibility filtering, and transactional audit logging.
+              </p>
+            </div>
+          </div>
+        </Reveal>
+
+        <Reveal delay={120}>
+          <div className="hp-bento-3d-card">
+            <img
+              src="/3d/hero-3d-glass.jpg"
+              alt="3D interlocking glass sprint rings"
+              className="hp-bento-3d-img"
+              style={{ objectPosition: '54% 48%', transform: 'scale(1.16)' }}
+              draggable={false}
+            />
+            <div className="hp-bento-3d-overlay" aria-hidden="true" />
+            <div className="hp-bento-3d-content">
+              <div className="hp-bento-3d-title">6-State Agile Sprint System</div>
+              <p className="hp-bento-3d-desc">
+                Single active sprint enforcement, unresolved-issue approval guards, real burndown data, and ReportLab PDF exports.
+              </p>
+            </div>
+          </div>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+/* ─── 3-Column Glowing Role Workspaces (Dribbble 00:10 - 00:12) ─── */
+function RoleWorkspacesSection({ onRegister, onSignIn }: { onRegister: () => void; onSignIn: () => void }) {
+  const tiers = [
+    {
+      variant: 'silver',
+      icon: <Users size={20} color="#e2e8f0" />,
+      pill: 'Public Signup',
+      pillStyle: { background: 'rgba(226,232,240,0.12)', color: '#e2e8f0', border: '1px solid rgba(226,232,240,0.28)' },
+      name: 'User',
+      tagline: 'For bug reporters & QA stakeholders',
+      metric: 'Reporter',
+      metricSub: 'Open Registration',
+      btnText: 'Register as User',
+      btnSolid: false,
+      onClick: onRegister,
+      perms: [
+        'Submit detailed defect & bug reports',
+        'Upload screenshots & repro logs',
+        'Verify fixes & reopen or close',
+        'Real-time WebSocket status updates',
+      ],
+    },
+    {
+      variant: 'blue',
+      icon: <Code2 size={20} color="#60a5fa" />,
+      pill: 'Engineering Core',
+      pillStyle: { background: 'rgba(29,107,255,0.28)', color: '#93c5fd', border: '1px solid rgba(96,165,250,0.45)' },
+      name: 'Developer',
+      tagline: 'For engineers investigating & fixing',
+      metric: 'Builder',
+      metricSub: 'Open Registration',
+      btnText: 'Register as Developer',
+      btnSolid: true,
+      onClick: onRegister,
+      perms: [
+        'Execute assigned sprint backlogs',
+        'Transition IN_DEV → IN_TESTING → RESOLVED',
+        'Use Groq & Gemini AI diagnostics',
+        'Submit sprints for Admin approval',
+      ],
+    },
+    {
+      variant: 'orange',
+      icon: <Crown size={20} color="#fb923c" />,
+      pill: 'Restricted Portal',
+      pillStyle: { background: 'rgba(249,115,22,0.16)', color: '#fb923c', border: '1px solid rgba(249,115,22,0.38)' },
+      name: 'Admin',
+      tagline: 'For authorized system administrator only',
+      metric: 'Governance',
+      metricSub: 'Protected Access',
+      btnText: 'Admin Sign In',
+      btnSolid: false,
+      onClick: onSignIn,
+      perms: [
+        'Exclusive Admin Portal authorization',
+        'Triage bugs & assign sprint developers',
+        'Approve or request sprint rework',
+        'Inspect immutable audit trail & health',
+      ],
+    },
+  ];
+
+  return (
+    <section className="hp-container hp-section-py" id="workspaces" aria-labelledby="roles-h2">
+      <Reveal>
+        <div style={{ textAlign: 'center' }}>
+          <h2 className="hp-h2 hp-h2-center" id="roles-h2">Workspaces</h2>
+          <p className="hp-h2-sub hp-h2-sub-center">
+            Strict canonical role isolation. Open registration for Users and Developers, with a locked Admin portal for governance.
+          </p>
+        </div>
+      </Reveal>
+
       <div className="hp-roles-grid">
-        {roles.map((r, i) => (
-          <Reveal key={r.title} delay={i * 80}>
-            <div className="hp-role-card">
-              <div className="hp-role-icon">{r.icon}</div>
-              <div className="hp-role-tag">{r.tag}</div>
-              <h3 className="hp-role-title">{r.title}</h3>
-              <p className="hp-role-subtitle">{r.subtitle}</p>
-              <ul className="hp-role-perms" aria-label={`${r.title} permissions`}>
-                {r.perms.map(p => (
-                  <li key={p}><CheckCircle2 size={13} aria-hidden="true" /> {p}</li>
+        {tiers.map((t, i) => (
+          <Reveal key={t.name} delay={i * 75}>
+            <div className={`hp-role-tier hp-role-tier--${t.variant}`}>
+              <div className="hp-role-tier-top">
+                <div className="hp-role-orb">{t.icon}</div>
+                <span className="hp-role-pill" style={t.pillStyle}>{t.pill}</span>
+              </div>
+              <h3 className="hp-role-name">{t.name}</h3>
+              <p className="hp-role-tagline">{t.tagline}</p>
+              <div className="hp-role-metric">
+                {t.metric} <span>/ {t.metricSub}</span>
+              </div>
+              <button
+                type="button"
+                onClick={t.onClick}
+                className={`hp-role-btn ${t.btnSolid ? 'hp-role-btn--solid' : 'hp-role-btn--ghost'}`}
+              >
+                {t.btnText} <ArrowRight size={14} />
+              </button>
+              <ul className="hp-role-list">
+                {t.perms.map((p) => (
+                  <li key={p}>
+                    <CheckCircle2 size={14} aria-hidden="true" />
+                    <span>{p}</span>
+                  </li>
                 ))}
               </ul>
             </div>
@@ -626,289 +611,632 @@ function RoleSection() {
   );
 }
 
-/* ─── Real-Time Section ─── */
-function RealtimeSection() {
-  const notifs = [
-    { icon: <Bug size={15} />,          bg: 'rgba(239,68,68,0.12)',   c: '#ef4444', title: 'Issue Created',  body: 'BUG-1028 reported',                 time: 'Just now',   unread: true  },
-    { icon: <Users size={15} />,        bg: 'rgba(59,130,246,0.12)',  c: '#3b82f6', title: 'Issue Assigned', body: 'Developer assigned to BUG-1028',    time: '1 min ago',  unread: true  },
-    { icon: <AlertTriangle size={15} />,bg: 'rgba(245,158,11,0.12)', c: '#f59e0b', title: 'Comment Added',  body: 'New collaboration activity',          time: '3 min ago',  unread: false },
-    { icon: <CheckCircle2 size={15} />, bg: 'rgba(16,185,129,0.12)', c: '#10b981', title: 'Issue Resolved', body: 'BUG-1024 resolved successfully',      time: '6 min ago',  unread: false },
-    { icon: <Activity size={15} />,     bg: 'rgba(99,102,241,0.12)', c: '#818cf8', title: 'Sprint Updated',  body: 'Sprint health changed to ON TRACK',  time: '12 min ago', unread: false },
+/* ─── Interactive 4-Tab Workspace Preview ─── */
+function WorkspacePreviewSection() {
+  const [activeTab, setActiveTab] = useState<PreviewTab>('overview');
+  const [selectedIssue, setSelectedIssue] = useState<DemoIssue>(DEMO_ISSUES[0]);
+
+  const health = [
+    { label: 'Critical', n: 3, pct: 15, c: '#ef4444' },
+    { label: 'High', n: 7, pct: 32, c: '#f97316' },
+    { label: 'Medium', n: 11, pct: 50, c: '#f59e0b' },
+    { label: 'Low', n: 3, pct: 15, c: '#818cf8' },
   ];
-  const channels = [
-    { icon: <Bug size={13} />,       name: 'Issue Updates',  desc: 'Status changes, transitions' },
-    { icon: <GitBranch size={13} />, name: 'Sprint Events',  desc: 'Start, health, completion'   },
-    { icon: <Bell size={13} />,      name: 'Comments',       desc: 'New replies and mentions'     },
-    { icon: <Users size={13} />,     name: 'Assignments',    desc: 'Issue and task assignments'   },
-    { icon: <Sparkles size={13} />,  name: 'AI Insights',    desc: 'AI-generated summaries'       },
+
+  const tabs: { id: PreviewTab; label: string; icon: React.ReactNode }[] = [
+    { id: 'overview', label: 'Overview', icon: <BarChart3 size={12} /> },
+    { id: 'sprints', label: 'Sprint Board', icon: <GitBranch size={12} /> },
+    { id: 'ai', label: 'AI Diagnostics', icon: <Sparkles size={12} /> },
+    { id: 'security', label: 'Audit & RBAC', icon: <ShieldCheck size={12} /> },
   ];
-  const connChannels = [
-    { icon: <Bug size={12} />,       label: 'Issue Events'  },
-    { icon: <GitBranch size={12} />, label: 'Sprint Events' },
-    { icon: <Bell size={12} />,      label: 'Notifications' },
-    { icon: <Sparkles size={12} />,  label: 'AI Events'     },
-  ];
+
   return (
-    <section className="hp-container hp-section-py" aria-labelledby="rt-h2">
-      <div className="hp-rt-split">
-
-        {/* ── LEFT: eyebrow + heading + event timeline ── */}
-        <div className="hp-rt-left">
-          <Reveal>
-            <div className="hp-eyebrow"><span className="hp-eyebrow-dot" aria-hidden="true" />Real-Time</div>
-            <h2 className="hp-h2" id="rt-h2" style={{ marginTop: '0.5rem' }}>
-              Real-Time.<br />
-              <span className="hp-hero-accent">Always in Sync.</span>
-            </h2>
-            <p className="hp-h2-sub" style={{ marginBottom: '1.75rem' }}>
-              Important issue and sprint events are delivered through TracePilot's real-time notification infrastructure.
-            </p>
-          </Reveal>
-          <div className="hp-notif-list">
-            {notifs.map((n, i) => (
-              <Reveal key={n.title + i} delay={i * 50}>
-                <div className="hp-notif-item">
-                  <div className="hp-notif-icon" style={{ background: n.bg, color: n.c }}>{n.icon}</div>
-                  <div className="hp-notif-body">
-                    <div className="hp-notif-title">{n.title}</div>
-                    <div className="hp-notif-sub">{n.body}</div>
-                    <div className="hp-notif-time">{n.time}</div>
-                  </div>
-                  {n.unread && <div className="hp-notif-dot" aria-label="Unread" />}
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-
-        {/* ── RIGHT: Activity Feed + Live Connection ── */}
-        <Reveal delay={150}>
-          <div className="hp-rt-right">
-
-            {/* Activity Feed */}
-            <div className="hp-rt-feed-header">
-              <span className="hp-live-pill">
-                <span className="hp-live-pill-dot" aria-hidden="true" />
-                LIVE CAPABILITY PREVIEW
-              </span>
-              <span className="hp-rt-panel-title">Activity Feed</span>
-            </div>
-            <div className="hp-rt-channels">
-              {channels.map(ch => (
-                <div key={ch.name} className="hp-rt-channel">
-                  <div className="hp-rt-channel-left">
-                    <span className="hp-rt-channel-icon">{ch.icon}</span>
-                    <div>
-                      <div className="hp-rt-channel-name">{ch.name}</div>
-                      <div className="hp-rt-channel-desc">{ch.desc}</div>
-                    </div>
-                  </div>
-                  <span className="hp-rt-channel-badge">ACTIVE</span>
-                </div>
-              ))}
-              <p className="hp-rt-disclaimer">
-                CAPABILITY PREVIEW — this page does not receive live events.
-              </p>
-            </div>
-
-            {/* Live Connection */}
-            <div className="hp-rt-conn-section">
-              <div className="hp-rt-conn-header">
-                <Wifi size={13} aria-hidden="true" className="hp-rt-conn-header-icon" />
-                <span className="hp-rt-conn-title">LIVE CONNECTION</span>
-              </div>
-              <div className="hp-rt-conn-status">
-                <span className="hp-rt-conn-dot" aria-hidden="true" />
-                <span className="hp-rt-conn-status-text">WebSocket Connected</span>
-              </div>
-              <div className="hp-rt-conn-channels">
-                {connChannels.map(c => (
-                  <div key={c.label} className="hp-rt-conn-row">
-                    <span className="hp-rt-conn-row-icon">{c.icon}</span>
-                    <span className="hp-rt-conn-row-label">{c.label}</span>
-                    <CheckCircle2 size={12} className="hp-rt-conn-check" aria-hidden="true" />
-                  </div>
-                ))}
-              </div>
-            </div>
-
-          </div>
-        </Reveal>
-      </div>
-    </section>
-  );
-}
-
-
-
-/* ─── AI Assistant ─── */
-function AISection() {
-  const messages = [
-    { role: 'user', text: 'How can I reproduce BUG-1024?' },
-    { role: 'ai',   text: 'To reproduce BUG-1024 (login authentication failure):\n1. Navigate to /login with an expired session token.\n2. Enter valid credentials and submit.\n3. Observe: 401 Unauthorized error returned without redirect.' },
-    { role: 'user', text: 'Explain my sprint health.' },
-    { role: 'ai',   text: 'Sprint Alpha is currently ON TRACK at 72% completion. 17 of 24 issues resolved. Burndown is ahead of the ideal line. Critical issues have all been addressed.' },
-  ];
-  return (
-    <section className="hp-container hp-section-py" id="sprints" aria-labelledby="ai-h2">
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '5rem', alignItems: 'center' }}>
-        <Reveal>
-          <div>
-            <div className="hp-eyebrow"><span className="hp-eyebrow-dot" aria-hidden="true" />AI Assistant</div>
-            <h2 className="hp-h2" id="ai-h2">Intelligent Assistance<br />for Your Workflow</h2>
-            <p className="hp-h2-sub" style={{ marginTop: '0.5rem' }}>
-              Use TracePilot AI to understand issues, generate testing guidance, explain metrics, and assist with technical questions.
-            </p>
-          </div>
-        </Reveal>
-        <Reveal delay={120}>
-          <div className="hp-ai-wrap">
-            <div className="hp-ai-bar">
-              <Sparkles size={15} color="#818cf8" aria-hidden="true" />
-              <span className="hp-ai-bar-title">TracePilot AI</span>
-              <span className="hp-ai-pill">AI CAPABILITY PREVIEW</span>
-            </div>
-            <div className="hp-ai-body">
-              {messages.map((m, i) => (
-                <div key={i} className="hp-ai-msg">
-                  <div className={`hp-ai-avatar ${m.role === 'user' ? 'hp-ai-avatar-user' : 'hp-ai-avatar-ai'}`} aria-hidden="true">
-                    {m.role === 'user' ? 'U' : 'AI'}
-                  </div>
-                  <div className={`hp-ai-bubble ${m.role === 'ai' ? 'hp-ai-bubble-ai' : ''}`} style={{ whiteSpace: 'pre-line' }}>
-                    {m.text}
-                  </div>
-                </div>
-              ))}
-            </div>
-            <p className="hp-ai-disclaimer">AI capability preview — not connected to backend on this page.</p>
-          </div>
-        </Reveal>
-      </div>
-    </section>
-  );
-}
-
-/* ─── Security Section ─── */
-function SecuritySection() {
-  const items = [
-    { icon: <Shield size={17} />, title: 'Role-Based Access', desc: 'Admin, Developer, User roles with distinct permissions.' },
-    { icon: <Key size={17} />, title: 'JWT Authentication', desc: 'Secure token-based auth with expiry controls.' },
-    { icon: <Lock size={17} />, title: 'Protected APIs', desc: 'All endpoints secured and validated server-side.' },
-    { icon: <FileText size={17} />, title: 'Audit Trail', desc: 'Complete log of all system operations.' },
-    { icon: <CheckCircle2 size={17} />, title: 'Controlled Workflows', desc: 'State transitions enforced by role permissions.' },
-  ];
-  return (
-    <section className="hp-container hp-section-py" aria-labelledby="sec-h2">
+    <section className="hp-container hp-section-py" id="preview" aria-labelledby="preview-h2">
       <Reveal>
         <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
-          <div className="hp-eyebrow" style={{ justifyContent: 'center' }}>
-            <span className="hp-eyebrow-dot" aria-hidden="true" />Security
-          </div>
-          <h2 className="hp-h2 hp-h2-center" id="sec-h2">Secure by Design</h2>
-          <p className="hp-h2-sub hp-h2-sub-center" style={{ marginTop: '0.75rem' }}>
-            Every layer of TracePilot is designed with access control and auditability in mind.
+          <span className="hp-pill-tag">Interactive Product Preview</span>
+          <h2 className="hp-h2 hp-h2-center" id="preview-h2">See the workspace in action</h2>
+          <p className="hp-h2-sub hp-h2-sub-center">
+            Switch between Overview, Sprint Board, AI Diagnostics, and Immutable Audit views below.
           </p>
         </div>
       </Reveal>
-      <Reveal delay={100}>
-        <div className="hp-security-grid">
-          {items.map(item => (
-            <div key={item.title} className="hp-security-item">
-              <div className="hp-security-icon">{item.icon}</div>
-              <div className="hp-security-title">{item.title}</div>
-              <p className="hp-security-desc">{item.desc}</p>
+
+      <Reveal delay={90}>
+        <div className="hp-preview-wrap">
+          <div className="hp-preview-frame">
+            <div className="hp-preview-bar">
+              <div className="hp-preview-bar-left">
+                <div className="hp-pw-dot hp-pw-dot-r" aria-hidden="true" />
+                <div className="hp-pw-dot hp-pw-dot-a" aria-hidden="true" />
+                <div className="hp-pw-dot hp-pw-dot-g" aria-hidden="true" />
+                <span className="hp-pw-title">tracepilot.app / workspace</span>
+              </div>
+
+              <div className="hp-pw-tabs" role="tablist" aria-label="Workspace preview tabs">
+                {tabs.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === t.id}
+                    className={`hp-pw-tab${activeTab === t.id ? ' active' : ''}`}
+                    onClick={() => setActiveTab(t.id)}
+                  >
+                    {t.icon} {t.label}
+                  </button>
+                ))}
+              </div>
+
+              <span className="hp-pw-badge">
+                <span className="hp-pw-badge-dot" aria-hidden="true" />
+                LIVE DEMO
+              </span>
             </div>
-          ))}
+
+            <div className="hp-preview-body">
+              <div className="hp-preview-sidebar">
+                {tabs.map((n) => (
+                  <button
+                    key={n.id}
+                    type="button"
+                    className={`hp-pw-nav-item${activeTab === n.id ? ' active' : ''}`}
+                    onClick={() => setActiveTab(n.id)}
+                  >
+                    {n.icon} {n.label}
+                  </button>
+                ))}
+                <div
+                  style={{
+                    marginTop: 'auto',
+                    padding: '0.68rem',
+                    borderRadius: 10,
+                    background: 'rgba(16,185,129,0.08)',
+                    border: '1px solid rgba(16,185,129,0.22)',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.66rem', fontWeight: 700, color: '#10b981' }}>
+                    <Wifi size={11} /> WebSocket Connected
+                  </div>
+                  <div style={{ fontSize: '0.62rem', color: 'var(--hp-text-3)', marginTop: '0.2rem' }}>
+                    DB-Persisted Replay Active
+                  </div>
+                </div>
+              </div>
+
+              <div className="hp-preview-main">
+                {activeTab === 'overview' && (
+                  <>
+                    <div className="hp-pw-stats-row">
+                      {[
+                        { v: '24', l: 'Total Issues' },
+                        { v: '17', l: 'Resolved' },
+                        { v: '7', l: 'Open' },
+                        { v: '86%', l: 'Sprint Health' },
+                      ].map((s) => (
+                        <div key={s.l} className="hp-pw-stat">
+                          <div className="hp-pw-stat-v">{s.v}</div>
+                          <div className="hp-pw-stat-l">{s.l}</div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="hp-pw-section-label">
+                      <span>Recent Issues (Click row to inspect)</span>
+                      <span style={{ color: 'var(--hp-blue-soft)' }}>PostgreSQL Savepoint Safe</span>
+                    </div>
+
+                    {DEMO_ISSUES.map((item) => (
+                      <button
+                        key={item.key}
+                        type="button"
+                        onClick={() => setSelectedIssue(item)}
+                        className={`hp-pw-issue-row${selectedIssue.key === item.key ? ' selected' : ''}`}
+                      >
+                        <span className="hp-pw-issue-key">{item.key}</span>
+                        <span className="hp-pw-issue-title">{item.title}</span>
+                        <span className="hp-pw-badge-sev" style={{ background: item.sevBg, color: item.sevC }}>
+                          {item.sev}
+                        </span>
+                      </button>
+                    ))}
+
+                    <div style={{ marginTop: '0.9rem', height: '74px' }} aria-hidden="true">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <AreaChart data={DEMO_CHART}>
+                          <defs>
+                            <linearGradient id="hpAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="5%" stopColor="#1d6bff" stopOpacity={0.35} />
+                              <stop offset="95%" stopColor="#1d6bff" stopOpacity={0} />
+                            </linearGradient>
+                          </defs>
+                          <Area type="monotone" dataKey="v" stroke="#3b82f6" strokeWidth={2.2} fill="url(#hpAreaGrad)" />
+                        </AreaChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </>
+                )}
+
+                {activeTab === 'sprints' && (
+                  <>
+                    <div className="hp-pw-section-label">
+                      <span>6-State Sprint Lifecycle (Single Active Sprint Rule)</span>
+                      <span style={{ color: '#10b981' }}>210 / 240 hrs</span>
+                    </div>
+                    <div className="hp-pw-fsm-strip">
+                      <span className="hp-pw-fsm-pill done">PLANNED</span>
+                      <span className="hp-pw-fsm-pill done">ACTIVE</span>
+                      <span className="hp-pw-fsm-pill current">IN_PROGRESS</span>
+                      <span className="hp-pw-fsm-pill">READY_FOR_APPROVAL</span>
+                      <span className="hp-pw-fsm-pill">COMPLETED</span>
+                    </div>
+                    <div className="hp-pw-kanban">
+                      <div className="hp-pw-kcol">
+                        <div className="hp-pw-kcol-head"><span>In Dev</span><span>2</span></div>
+                        <div className="hp-pw-kcard">
+                          <div className="hp-pw-issue-key">TP-1025</div>
+                          <div style={{ fontSize: '0.68rem', color: 'var(--hp-text)', marginTop: '0.2rem' }}>Burndown empty state</div>
+                        </div>
+                        <div className="hp-pw-kcard">
+                          <div className="hp-pw-issue-key">TP-1029</div>
+                          <div style={{ fontSize: '0.68rem', color: 'var(--hp-text)', marginTop: '0.2rem' }}>Webhook HMAC guard</div>
+                        </div>
+                      </div>
+                      <div className="hp-pw-kcol">
+                        <div className="hp-pw-kcol-head"><span>In Testing</span><span>1</span></div>
+                        <div className="hp-pw-kcard">
+                          <div className="hp-pw-issue-key">TP-1024</div>
+                          <div style={{ fontSize: '0.68rem', color: 'var(--hp-text)', marginTop: '0.2rem' }}>OAuth token lock</div>
+                        </div>
+                      </div>
+                      <div className="hp-pw-kcol">
+                        <div className="hp-pw-kcol-head"><span>Resolved</span><span>17</span></div>
+                        <div className="hp-pw-kcard" style={{ borderColor: 'rgba(16,185,129,0.28)' }}>
+                          <div className="hp-pw-issue-key" style={{ color: '#10b981' }}>TP-1027</div>
+                          <div style={{ fontSize: '0.68rem', color: 'var(--hp-text)', marginTop: '0.2rem' }}>ReportLab PDF stream</div>
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {activeTab === 'ai' && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                    <div className="hp-pw-section-label">
+                      <span>Groq + Gemini Advisory Assistant</span>
+                      <span style={{ color: '#818cf8' }}>Strictly Read-Only</span>
+                    </div>
+                    <div style={{ padding: '0.75rem 0.9rem', borderRadius: 10, background: 'var(--hp-surface-b)', border: '1px solid var(--hp-border)', fontSize: '0.76rem', color: 'var(--hp-text-2)' }}>
+                      <strong style={{ color: 'var(--hp-text)' }}>Prompt:</strong> Analyze root cause & regression tests for <code>TP-1024</code>
+                    </div>
+                    <div style={{ padding: '0.85rem 0.95rem', borderRadius: 10, background: 'rgba(29,107,255,0.08)', border: '1px solid rgba(59,130,246,0.28)', fontSize: '0.76rem', color: 'var(--hp-text)', lineHeight: 1.6 }}>
+                      <strong style={{ color: 'var(--hp-blue-soft)' }}>Advisory Root-Cause Hypothesis:</strong><br />
+                      1. Concurrent <code>/auth/refresh</code> requests invalidate rotated tokens mid-flight.<br />
+                      2. Suggested regression test: simulate 3 parallel 401 responses and assert single refresh lock.<br />
+                      <span style={{ display: 'inline-block', marginTop: '0.4rem', fontSize: '0.68rem', color: 'var(--hp-text-3)' }}>
+                        Advisory only — never alters DB state autonomously.
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'security' && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                    <div className="hp-pw-section-label">
+                      <span>Immutable Transactional Audit Stream</span>
+                      <span style={{ color: '#10b981' }}>Zero Unrecorded Changes</span>
+                    </div>
+                    {[
+                      { action: 'SPRINT_APPROVED', actor: 'ajaykumarkr07@gmail.com', meta: 'Sprint 14 → COMPLETED' },
+                      { action: 'ISSUE_STATUS_CHANGED', actor: 'elena.dev@tracepilot.io', meta: 'TP-1024 → IN_TESTING' },
+                      { action: 'AUTH_LOGIN', actor: 'marcus.dev@tracepilot.io', meta: 'JWT httponly issued' },
+                      { action: 'ADMIN_SIGNUP_BLOCKED', actor: 'RBAC Schema Guard', meta: '403 Forbidden' },
+                    ].map((ev) => (
+                      <div key={ev.action} className="hp-pw-issue-row" style={{ cursor: 'default' }}>
+                        <span className="hp-pw-issue-key" style={{ minWidth: 162 }}>{ev.action}</span>
+                        <span className="hp-pw-issue-title" style={{ color: 'var(--hp-text-2)' }}>{ev.actor}</span>
+                        <span className="hp-pw-badge-sev" style={{ background: 'rgba(16,185,129,0.12)', color: '#10b981' }}>
+                          {ev.meta}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="hp-preview-chart-panel">
+                <div>
+                  <div className="hp-pw-section-label" style={{ marginBottom: '0.55rem' }}>Issue Inspector</div>
+                  <div className="hp-pw-inspector-card">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
+                      <span className="hp-pw-issue-key">{selectedIssue.key}</span>
+                      <span className="hp-pw-badge-sev" style={{ background: selectedIssue.sevBg, color: selectedIssue.sevC }}>
+                        {selectedIssue.sev}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--hp-text)', lineHeight: 1.4, marginBottom: '0.55rem' }}>
+                      {selectedIssue.title}
+                    </div>
+                    <div style={{ fontSize: '0.65rem', color: 'var(--hp-text-2)', display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+                      <div>Status: <strong style={{ color: 'var(--hp-blue-soft)' }}>{selectedIssue.status}</strong></div>
+                      <div>Assignee: <strong>{selectedIssue.assignee}</strong></div>
+                      <div>Points: <strong>{selectedIssue.points} pts</strong> · {selectedIssue.env}</div>
+                    </div>
+                  </div>
+
+                  <div className="hp-pw-section-label" style={{ marginBottom: '0.5rem' }}>Severity Mix</div>
+                  {health.map((h) => (
+                    <div key={h.label} className="hp-pw-health-row">
+                      <span className="hp-pw-health-label">{h.label}</span>
+                      <div className="hp-pw-health-bar">
+                        <div className="hp-pw-health-fill" style={{ width: `${h.pct}%`, background: h.c }} />
+                      </div>
+                      <span className="hp-pw-health-n">{h.n}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <div style={{ borderTop: '1px solid var(--hp-border)', paddingTop: '0.75rem', textAlign: 'center' }}>
+                  <div style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--hp-text)' }}>86%</div>
+                  <div style={{ fontSize: '0.6rem', color: '#10b981', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 700 }}>
+                    Sprint On Track
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </Reveal>
     </section>
   );
 }
 
-/* ─── CTA ─── */
-function CTASection({ onGetStarted, onDash }: { onGetStarted: () => void; onDash: () => void }) {
+/* ─── Holographic 3D Aurora Banner (Dribbble 00:13 - 00:15) ─── */
+function AuroraAIBanner({ onGetStarted }: { onGetStarted: () => void }) {
+  const [revealed, setRevealed] = useState(false);
+
   return (
-    <div className="hp-cta-wrap" aria-labelledby="cta-h2">
-      <div className="hp-cta-glow" aria-hidden="true" />
-      <div className="hp-cta-arc" aria-hidden="true" />
-      <div className="hp-cta-arc-2" aria-hidden="true" />
+    <section className="hp-container hp-section-py" id="ai-engine" aria-labelledby="aurora-h2">
       <Reveal>
-        <div className="hp-cta-inner">
-          <div className="hp-eyebrow" style={{ justifyContent: 'center' }}>
-            <span className="hp-eyebrow-dot" aria-hidden="true" />Ready When You Are
+        <div className="hp-aurora-banner">
+          <img
+            src="/3d/aurora-silk-bg.jpg"
+            alt=""
+            className="hp-aurora-bg-img"
+            aria-hidden="true"
+            draggable={false}
+          />
+          <div className="hp-aurora-scrim" aria-hidden="true" />
+
+          <div
+            className="hp-aurora-reveal-box"
+            onClick={() => setRevealed((v) => !v)}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setRevealed((v) => !v); }}
+          >
+            <div className="hp-aurora-stars" aria-hidden="true" />
+            <div style={{ position: 'relative', zIndex: 2 }}>
+              <div style={{ fontSize: '0.68rem', fontFamily: 'JetBrains Mono, monospace', color: '#93c5fd', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '0.65rem' }}>
+                {revealed ? 'Groq Fallback + Gemini Ready' : 'Interactive AI Preview'}
+              </div>
+              <div style={{ fontSize: '1.35rem', fontWeight: 700, color: '#ffffff', marginBottom: '1rem' }}>
+                {revealed ? 'Mode: Read-Only Advisory' : 'Inspect TracePilot AI'}
+              </div>
+              {revealed ? (
+                <p style={{ fontSize: '0.78rem', color: '#cbd5e1', lineHeight: 1.55, marginBottom: '1.15rem' }}>
+                  Root-cause analysis, repro guides, regression test cases, and sprint summaries without touching production records.
+                </p>
+              ) : null}
+              <button
+                type="button"
+                className="hp-btn-white"
+                style={{ padding: '0.58rem 1.25rem', fontSize: '0.82rem' }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (revealed) onGetStarted();
+                  else setRevealed(true);
+                }}
+              >
+                {revealed ? 'Try in Workspace' : 'Reveal AI Capabilities'}
+              </button>
+            </div>
           </div>
-          <h2 className="hp-cta-h2" id="cta-h2">
-            Ready to Ship Better<br />Software?
-          </h2>
-          <p className="hp-cta-sub">
-            Bring issues, projects, sprints, analytics, and collaboration together in one intelligent workspace.
-          </p>
-          <div className="hp-cta-btns">
-            <button className="hp-btn-primary hp-btn-lg" onClick={onGetStarted}>
-              Get Started Free <ArrowRight size={16} aria-hidden="true" />
-            </button>
-            <button className="hp-btn-secondary hp-btn-lg" onClick={onDash}>
-              Explore Dashboard
-            </button>
+
+          <div className="hp-aurora-right">
+            <h2 className="hp-aurora-title" id="aurora-h2">
+              Advisory AI<br />Engine
+            </h2>
+            <p style={{ fontSize: '0.94rem', color: '#dbeafe', lineHeight: 1.6, marginBottom: '1.35rem', maxWidth: '430px' }}>
+              Dual-provider Groq and Google Gemini intelligence built directly into Developer & Admin dashboards.
+            </p>
+            <div className="hp-aurora-metrics">
+              <div>
+                <div className="hp-aurora-metric-v">02</div>
+                <div className="hp-aurora-metric-l">AI Providers</div>
+              </div>
+              <div>
+                <div className="hp-aurora-metric-v">07</div>
+                <div className="hp-aurora-metric-l">Advisory Endpoints</div>
+              </div>
+              <div>
+                <div className="hp-aurora-metric-v">00</div>
+                <div className="hp-aurora-metric-l">Auto DB Mutations</div>
+              </div>
+            </div>
           </div>
         </div>
       </Reveal>
-    </div>
+    </section>
   );
 }
 
-/* ─── Footer ─── */
+/* ─── Interactive 6-Stage Delivery Pipeline ─── */
+function WorkflowSection() {
+  const [activeIdx, setActiveIdx] = useState(0);
+
+  const steps = [
+    {
+      n: '01',
+      icon: <ClipboardList size={17} />,
+      title: 'Backlog',
+      desc: 'Reported & prioritized.',
+      actor: 'USER / ADMIN',
+      detail: 'Users file defects with steps & files. Resolved and closed items are filtered out automatically.',
+    },
+    {
+      n: '02',
+      icon: <Target size={17} />,
+      title: 'Sprint Plan',
+      desc: 'Capacity allocated.',
+      actor: 'ADMIN',
+      detail: 'Admin creates a PLANNED sprint, sets capacity hours, and assigns a developer (PLANNED → ACTIVE).',
+    },
+    {
+      n: '03',
+      icon: <Activity size={17} />,
+      title: 'Execution',
+      desc: 'Fixes implemented.',
+      actor: 'DEVELOPER',
+      detail: 'Developer transitions sprint to IN_PROGRESS, diagnoses defects with AI, and ships fixes.',
+    },
+    {
+      n: '04',
+      icon: <CheckCircle2 size={17} />,
+      title: 'Verification',
+      desc: 'Testing & review.',
+      actor: 'DEVELOPER / USER',
+      detail: 'Issues pass IN_REVIEW → IN_TESTING → RESOLVED, then reporters verify before final closure.',
+    },
+    {
+      n: '05',
+      icon: <Shield size={17} />,
+      title: 'Approval',
+      desc: 'Admin signs off.',
+      actor: 'ADMIN',
+      detail: 'Sprint submits READY_FOR_APPROVAL. Approval succeeds only when all sprint issues are resolved.',
+    },
+    {
+      n: '06',
+      icon: <FileText size={17} />,
+      title: 'Release PDF',
+      desc: 'Report & rollover.',
+      actor: 'SYSTEM / ADMIN',
+      detail: 'ReportLab streams the sprint summary PDF in memory and safely rolls over unfinished work.',
+    },
+  ];
+
+  const current = steps[activeIdx];
+
+  return (
+    <section className="hp-container hp-section-py" id="workflow" aria-labelledby="wf-h2">
+      <Reveal>
+        <div style={{ textAlign: 'center' }}>
+          <span className="hp-pill-tag">Delivery Pipeline</span>
+          <h2 className="hp-h2 hp-h2-center" id="wf-h2">From Backlog to Release</h2>
+          <p className="hp-h2-sub hp-h2-sub-center">
+            Select any stage to see the exact actor role and state transition guardrails.
+          </p>
+        </div>
+      </Reveal>
+
+      <Reveal delay={80}>
+        <div className="hp-wf-steps">
+          {steps.map((s, i) => (
+            <button
+              key={s.n}
+              type="button"
+              onClick={() => setActiveIdx(i)}
+              className={`hp-wf-step${activeIdx === i ? ' active' : ''}`}
+            >
+              <div className="hp-wf-num">{s.n}</div>
+              <div className="hp-wf-icon" aria-hidden="true">{s.icon}</div>
+              <div className="hp-wf-title">{s.title}</div>
+              <div className="hp-wf-desc">{s.desc}</div>
+            </button>
+          ))}
+        </div>
+
+        <div className="hp-wf-detail" role="region" aria-live="polite">
+          <div>
+            <div style={{ fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--hp-blue-soft)', marginBottom: '0.3rem' }}>
+              Stage {current.n} · {current.title}
+            </div>
+            <div style={{ fontSize: '0.94rem', color: 'var(--hp-text)', fontWeight: 500 }}>
+              {current.detail}
+            </div>
+          </div>
+          <span
+            style={{
+              fontFamily: 'JetBrains Mono, monospace',
+              fontSize: '0.7rem',
+              fontWeight: 700,
+              padding: '0.35rem 0.75rem',
+              borderRadius: 8,
+              background: 'rgba(29,107,255,0.14)',
+              border: '1px solid rgba(59,130,246,0.3)',
+              color: 'var(--hp-blue-soft)',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {current.actor}
+          </span>
+        </div>
+      </Reveal>
+    </section>
+  );
+}
+
+/* ─── FAQs Accordion (Dribbble 00:16 - 00:17) ─── */
+function FAQSection() {
+  const [openIdx, setOpenIdx] = useState<number | null>(0);
+
+  const faqs = [
+    {
+      q: 'What is TracePilot?',
+      a: 'TracePilot is a full-stack software defect tracking and Agile sprint management system built with FastAPI, PostgreSQL (async SQLAlchemy 2.0), React, TypeScript, WebSockets, and Advisory AI.',
+    },
+    {
+      q: 'How are User, Developer, and Admin permissions separated?',
+      a: 'Public registration allows User (reporter) and Developer accounts only. The Admin portal and governance endpoints (user management, sprint approvals, triage assignments) are strictly locked to the seeded Administrator account.',
+    },
+    {
+      q: 'How does TracePilot prevent duplicate issue keys under concurrent requests?',
+      a: 'Issue inserts run inside a PostgreSQL savepoint retry loop (up to 10 attempts) matching SQLSTATE 23505 on the ix_issues_issue_key constraint, returning HTTP 409 safely instead of failing with 500 errors.',
+    },
+    {
+      q: 'What happens during the 6-state Sprint approval lifecycle?',
+      a: 'Sprints move through PLANNED → ACTIVE → IN_PROGRESS → READY_FOR_APPROVAL → COMPLETED → ARCHIVED. Only one active sprint per project is permitted, and Admin approval requires all sprint issues to be RESOLVED or CLOSED.',
+    },
+    {
+      q: 'Can the TracePilot AI Assistant modify database records or close issues?',
+      a: 'No. TracePilot AI (powered by Groq with automatic fallback and Google Gemini) is strictly read-only and advisory. All issue status changes, assignments, and approvals must be explicitly executed by authenticated users.',
+    },
+  ];
+
+  return (
+    <section className="hp-container hp-section-py" id="faqs" aria-labelledby="faq-h2">
+      <div className="hp-faq-wrap">
+        <Reveal>
+          <div style={{ textAlign: 'center' }}>
+            <h2 className="hp-h2 hp-h2-center" id="faq-h2">FAQs.</h2>
+            <p className="hp-h2-sub hp-h2-sub-center">
+              Everything you need to know about TracePilot architecture, security, and Agile workflows.
+            </p>
+          </div>
+        </Reveal>
+
+        <Reveal delay={80}>
+          <div className="hp-faq-list">
+            {faqs.map((item, i) => {
+              const isOpen = openIdx === i;
+              return (
+                <div key={item.q} className={`hp-faq-item${isOpen ? ' open' : ''}`}>
+                  <button
+                    type="button"
+                    className="hp-faq-trigger"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenIdx(isOpen ? null : i)}
+                  >
+                    <span>{item.q}</span>
+                    <Plus size={18} className="hp-faq-plus" aria-hidden="true" />
+                  </button>
+                  {isOpen && <div className="hp-faq-body">{item.a}</div>}
+                </div>
+              );
+            })}
+          </div>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+/* ─── Cosmic Starry Horizon Final CTA (Dribbble 00:18 - 00:20) ─── */
+function HorizonCTA({ onGetStarted, onSignIn }: { onGetStarted: () => void; onSignIn: () => void }) {
+  return (
+    <section className="hp-horizon-cta" aria-labelledby="cta-h2">
+      <div className="hp-horizon-stars" aria-hidden="true" />
+      <div className="hp-horizon-planet" aria-hidden="true" />
+
+      <Reveal>
+        <div className="hp-horizon-inner">
+          <h2 className="hp-horizon-h2" id="cta-h2">
+            Launch TracePilot,<br />ship better software
+          </h2>
+          <div className="hp-hero-actions">
+            <button type="button" className="hp-btn-white" onClick={onGetStarted}>
+              Get Started Free <ArrowRight size={15} />
+            </button>
+            <button type="button" className="hp-btn-obsidian" onClick={onSignIn}>
+              Sign In
+            </button>
+          </div>
+
+          <div className="hp-dock-tiles" aria-label="Quick links">
+            <a
+              href="http://127.0.0.1:8000/docs"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hp-dock-tile"
+              title="FastAPI Swagger Docs"
+              aria-label="FastAPI Swagger Docs"
+            >
+              <FileText size={19} />
+            </a>
+            <button
+              type="button"
+              onClick={onSignIn}
+              className="hp-dock-tile"
+              title="Open Workspace Login"
+              aria-label="Open Workspace Login"
+            >
+              <Layers size={19} />
+            </button>
+            <a
+              href="https://github.com/AjayKumarKR07/TracePilot"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hp-dock-tile"
+              title="TracePilot on GitHub"
+              aria-label="TracePilot on GitHub"
+            >
+              <GitBranch size={19} />
+            </a>
+          </div>
+        </div>
+      </Reveal>
+    </section>
+  );
+}
+
+/* ─── Minimalist Footer ─── */
 function Footer({ onNav }: { onNav: (id: string) => void }) {
   const navigate = useNavigate();
   return (
     <footer className="hp-footer" aria-label="Site footer">
       <div className="hp-footer-inner">
-        <div className="hp-footer-grid">
-          <div>
-            <button className="hp-footer-brand" onClick={() => onNav('home')} aria-label="TracePilot home">
-              <TracePilotLogo size={22} />
-              <span className="hp-footer-brand-name">TracePilot</span>
-            </button>
-            <p className="hp-footer-tagline">Intelligent software management for modern engineering teams.</p>
-          </div>
-          <div>
-            <div className="hp-footer-col-title">Product</div>
-            <ul className="hp-footer-links">
-              <li><button onClick={() => onNav('features')}>Features</button></li>
-              <li><button onClick={() => onNav('workflow')}>Issues</button></li>
-              <li><button onClick={() => onNav('sprints')}>Sprints</button></li>
-              <li><button onClick={() => onNav('analytics')}>Analytics</button></li>
-            </ul>
-          </div>
-          <div>
-            <div className="hp-footer-col-title">Platform</div>
-            <ul className="hp-footer-links">
-              <li><button onClick={() => navigate('/login')}>Projects</button></li>
-              <li><button onClick={() => navigate('/login')}>Notifications</button></li>
-              <li><button onClick={() => navigate('/login')}>Reports</button></li>
-              <li><button onClick={() => navigate('/login')}>Security</button></li>
-            </ul>
-          </div>
-          <div>
-            <div className="hp-footer-col-title">Resources</div>
-            <ul className="hp-footer-links">
-              <li><a href="#" onClick={e => e.preventDefault()}>Documentation</a></li>
-              <li><a href="#" onClick={e => e.preventDefault()}>API Docs</a></li>
-              <li>
-                <a href="https://github.com/AjayKumarKR07/TracePilot" target="_blank" rel="noopener noreferrer">
-                  GitHub
-                </a>
-              </li>
-            </ul>
-          </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+          <span className="hp-brand-mark" style={{ width: 28, height: 28 }}>
+            <TracePilotLogo size={15} />
+          </span>
+          <span style={{ fontWeight: 700, color: 'var(--hp-text)', fontSize: '0.96rem' }}>TracePilot</span>
+          <span style={{ fontSize: '0.8rem', marginLeft: '0.5rem' }}>&copy; 2026 Ajay Kumar K R</span>
         </div>
-        <div className="hp-footer-bottom">
-          <span className="hp-footer-copy">&copy; 2026 TracePilot. All rights reserved.</span>
-          <div className="hp-footer-legal">
-            <a href="#" onClick={e => e.preventDefault()}>Privacy</a>
-            <a href="#" onClick={e => e.preventDefault()}>Terms</a>
-          </div>
-        </div>
+
+        <ul className="hp-footer-links">
+          <li><button onClick={() => onNav('home')}>Home</button></li>
+          <li><button onClick={() => onNav('architecture')}>Architecture</button></li>
+          <li><button onClick={() => onNav('workspaces')}>Workspaces</button></li>
+          <li><button onClick={() => onNav('preview')}>Preview</button></li>
+          <li><button onClick={() => onNav('faqs')}>FAQs</button></li>
+          <li><button onClick={() => navigate('/login')}>Sign In</button></li>
+          <li>
+            <a href="https://github.com/AjayKumarKR07/TracePilot" target="_blank" rel="noopener noreferrer">
+              GitHub
+            </a>
+          </li>
+        </ul>
       </div>
     </footer>
   );
@@ -930,26 +1258,26 @@ export const HomePage: React.FC = () => {
   const dashPath = getDashPath();
 
   const scrollTo = (id: string) => {
-    if (id === 'home') { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    if (id === 'home') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
   };
 
   const handleGetStarted = () => {
-    if (isAuthenticated && user) { navigate(dashPath); return; }
+    if (isAuthenticated && user) {
+      navigate(dashPath);
+      return;
+    }
     navigate('/register');
   };
 
-  // Wait for auth — prevents unauthenticated flash
   if (isLoading) return null;
-
-  // Redirect authenticated users to their dashboard
   if (isAuthenticated && user) return <Navigate to={dashPath} replace />;
 
   return (
     <div className="hp-root">
-      {/* Background layers */}
-      <div className="hp-bg-canvas" aria-hidden="true" />
-      <div className="hp-grid-bg" aria-hidden="true" />
       <div className="hp-content">
         <Navbar
           onNav={scrollTo}
@@ -960,62 +1288,22 @@ export const HomePage: React.FC = () => {
           dashPath={dashPath}
         />
         <main>
-          {/* 1 Hero + Product Preview */}
-          <Hero onGetStarted={handleGetStarted} onExplore={() => scrollTo('features')} />
-
-          {/* 2 Capability Strip */}
-          <CapabilityStrip />
-
-          {/* 3 Platform Capabilities */}
-          <PlatformCapabilities onNav={scrollTo} />
-
+          <HeroStage onGetStarted={handleGetStarted} onExplore={() => scrollTo('preview')} />
+          <KineticStatSection />
           <hr className="hp-divider" />
-
-          {/* 4 Feature Grid */}
-          <FeatureGrid />
-
+          <BentoShowcaseSection />
           <hr className="hp-divider" />
-
-          {/* 5 Why TracePilot */}
-          <WhySection />
-
+          <RoleWorkspacesSection
+            onRegister={handleGetStarted}
+            onSignIn={() => navigate('/login')}
+          />
           <hr className="hp-divider" />
-
-          {/* 6 Workflow */}
+          <WorkspacePreviewSection />
+          <hr className="hp-divider" />
           <WorkflowSection />
-
-          <hr className="hp-divider" />
-
-          {/* 7 Delivery at a Glance */}
-          <DeliverySection />
-
-          <hr className="hp-divider" />
-
-          {/* 8 Analytics */}
-          <AnalyticsSection />
-
-          <hr className="hp-divider" />
-
-          {/* 9 Roles */}
-          <RoleSection />
-
-          <hr className="hp-divider" />
-
-          {/* 10 Real-Time */}
-          <RealtimeSection />
-
-          <hr className="hp-divider" />
-
-          {/* 11 AI Assistant */}
-          <AISection />
-
-          <hr className="hp-divider" />
-
-          {/* 12 Security */}
-          <SecuritySection />
-
-          {/* 13 CTA */}
-          <CTASection onGetStarted={handleGetStarted} onDash={() => navigate('/login')} />
+          <AuroraAIBanner onGetStarted={handleGetStarted} />
+          <FAQSection />
+          <HorizonCTA onGetStarted={handleGetStarted} onSignIn={() => navigate('/login')} />
         </main>
         <Footer onNav={scrollTo} />
       </div>

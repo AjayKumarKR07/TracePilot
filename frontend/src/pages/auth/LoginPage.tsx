@@ -1,7 +1,8 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
+  ArrowLeft,
   ArrowRight,
   Eye,
   EyeOff,
@@ -9,13 +10,16 @@ import {
   Loader2,
   Lock,
   Mail,
+  Moon,
   Shield,
   ShieldCheck,
+  Sun,
   TestTube2,
   User as UserIcon,
 } from 'lucide-react';
 import { getApiErrorMessage } from '../../api/client';
 import { useAuth } from '../../hooks/useAuth';
+import { useTheme } from '../../context/ThemeContext';
 import type { User, UserRole } from '../../types/auth';
 import { storage } from '../../utils/storage';
 import { TracePilotLogo } from '../../components/common/TracePilotLogo';
@@ -38,21 +42,26 @@ function getRoleRedirect(role: UserRole, requestedFrom: string): string {
 
 export const LoginPage: React.FC = () => {
   const { login } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
 
-  const rawFrom = (location.state as { from?: { pathname: string } })?.from?.pathname ?? '';
+  const navState = location.state as {
+    from?: { pathname: string };
+    successMessage?: string;
+    email?: string;
+  } | null;
+  const rawFrom = navState?.from?.pathname ?? '';
   const from = rawFrom !== '/' ? rawFrom : '';
 
-
   // Password login fields
-  const [email, setEmail] = useState<string>('');
+  const [email, setEmail] = useState<string>(navState?.email ?? '');
   const [password, setPassword] = useState<string>('');
   const [showPassword, setShowPassword] = useState<boolean>(false);
 
-
   // Shared state
   const [error, setError] = useState<string | null>(null);
+  const [successMsg] = useState<string | null>(navState?.successMessage ?? null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   const handlePasswordLogin = async (e: React.FormEvent) => {
@@ -77,20 +86,61 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-
   return (
     <div className="auth-page-wrapper">
+      <div
+        style={{
+          width: '100%',
+          maxWidth: '440px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          marginBottom: '0.9rem',
+          position: 'relative',
+          zIndex: 1,
+        }}
+      >
+        <Link
+          to="/"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.4rem',
+            fontSize: '0.82rem',
+            fontWeight: 500,
+            color: 'var(--text-secondary)',
+          }}
+        >
+          <ArrowLeft size={14} /> Back to Home
+        </Link>
+        <button
+          type="button"
+          onClick={toggleTheme}
+          className="header-icon-btn"
+          aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+          title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+        >
+          {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+        </button>
+      </div>
+
       <div className="auth-card" style={{ maxWidth: '440px' }}>
         {/* Header */}
         <div className="auth-header">
           <div className="brand-logo auth-logo-center">
-            <TracePilotLogo size={28} />
+            <TracePilotLogo size={26} />
           </div>
-          <h1 className="auth-title">TracePilot</h1>
+          <h1 className="auth-title">Welcome back to TracePilot</h1>
           <p className="auth-subtitle">
-            Software Issue Tracking & Resolution Platform
+            Sign in to access your role-specific workspace
           </p>
         </div>
+
+        {successMsg && !error && (
+          <div className="alert-box alert-success">
+            <span>{successMsg}</span>
+          </div>
+        )}
 
         {/* Available Workspaces Info */}
         <div style={{

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
+  ArrowLeft,
   ArrowRight,
   CheckCircle2,
   Eye,
@@ -9,12 +10,15 @@ import {
   KeyRound,
   Loader2,
   Mail,
+  Moon,
   Shield,
   ShieldCheck,
+  Sun,
   User,
 } from 'lucide-react';
 import { getApiErrorMessage } from '../../api/client';
 import { useAuth } from '../../hooks/useAuth';
+import { useTheme } from '../../context/ThemeContext';
 import { TracePilotLogo } from '../../components/common/TracePilotLogo';
 
 /**
@@ -25,15 +29,15 @@ import { TracePilotLogo } from '../../components/common/TracePilotLogo';
  *
  * Two roles available for public registration:
  *   - "User" (issue reporter)     → maps to backend USER role
- *   - "Developer (investigator)     → maps to backend DEVELOPER role
+ *   - "Developer" (investigator)  → maps to backend DEVELOPER role
  */
 
-type UIRole = 'USER' | 'DEVELOPER_ROLE' | 'ADMIN';
+type UIRole = 'USER' | 'DEVELOPER_ROLE';
 
 interface UIRoleOption {
   id: UIRole;
   label: string;
-  backendRole: 'USER' | 'DEVELOPER' | 'ADMIN';
+  backendRole: 'USER' | 'DEVELOPER';
   icon: React.ReactNode;
   description: string;
   capabilities: string[];
@@ -74,26 +78,13 @@ const ROLE_OPTIONS: UIRoleOption[] = [
     color: '#22c55e',
     bg: 'rgba(34,197,94,0.1)',
   },
-  {
-    id: 'ADMIN',
-    label: 'Admin',
-    backendRole: 'ADMIN',
-    icon: <Shield size={22} />,
-    description: 'Manage the complete TracePilot platform, users, projects, assignments, and global analytics.',
-    capabilities: [
-      'Manage system users and access',
-      'Create and configure projects',
-      'Assign developers to defects',
-      'Monitor system health',
-      'Access global analytics',
-    ],
-    color: '#f59e0b',
-    bg: 'rgba(245,158,11,0.1)',
-  },
+  // ADMIN is not available for public registration.
+  // The admin account is seeded via seed_admin.py.
 ];
 
 export const RegisterPage: React.FC = () => {
   const { register } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
 
   const [fullName, setFullName] = useState<string>('');
@@ -106,7 +97,7 @@ export const RegisterPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
-  const getBackendRole = (): 'USER' | 'DEVELOPER' | 'ADMIN' =>
+  const getBackendRole = (): 'USER' | 'DEVELOPER' =>
     ROLE_OPTIONS.find((o) => o.id === selectedUIRole)!.backendRole;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -166,15 +157,51 @@ export const RegisterPage: React.FC = () => {
 
   return (
     <div className="auth-page-wrapper">
+      <div
+        style={{
+          width: '100%',
+          maxWidth: '520px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          marginBottom: '0.9rem',
+          position: 'relative',
+          zIndex: 1,
+        }}
+      >
+        <Link
+          to="/"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.4rem',
+            fontSize: '0.82rem',
+            fontWeight: 500,
+            color: 'var(--text-secondary)',
+          }}
+        >
+          <ArrowLeft size={14} /> Back to Home
+        </Link>
+        <button
+          type="button"
+          onClick={toggleTheme}
+          className="header-icon-btn"
+          aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+          title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+        >
+          {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+        </button>
+      </div>
+
       <div className="auth-card" style={{ maxWidth: '520px' }}>
         {/* Header */}
         <div className="auth-header">
           <div className="brand-logo auth-logo-center">
-            <TracePilotLogo size={28} />
+            <TracePilotLogo size={26} />
           </div>
           <h1 className="auth-title">Create Your Account</h1>
           <p className="auth-subtitle">
-            Join TracePilot to report, track, and resolve defects
+            Join TracePilot as a User or Developer to track and resolve defects
           </p>
         </div>
 

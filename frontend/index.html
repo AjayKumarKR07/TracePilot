@@ -7,15 +7,19 @@
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>TracePilot — Automated Defect Tracking and Resolution Assistance System</title>
-    <meta name="description" content="TracePilot – Automated Defect Tracking and Resolution Assistance System" />
+    <title>TracePilot — Intelligent Defect Tracking & Agile Delivery</title>
+    <meta name="description" content="TracePilot – Intelligent Software Defect Tracking, Agile Sprint Execution, and Advisory AI Resolution Platform" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
     <script>
       (function() {
         try {
           var saved = localStorage.getItem('tracepilot_theme');
-          var theme = saved || (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+          var theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
           document.documentElement.setAttribute('data-theme', theme);
           if (theme === 'light') document.documentElement.classList.add('theme-light');
+          else document.documentElement.classList.remove('theme-light');
         } catch (e) {}
       })();
     </script>
