@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useEffect, useState } from 'react';
 import { authApi } from '../api/auth';
 import type { LoginRequest, RegisterRequest, TokenResponse, User, VerifyOtpRequest } from '../types/auth';
-import { storage } from '../utils/storage';
+import { isJwtExpired, storage } from '../utils/storage';
 
 export interface AuthContextType {
   user: User | null;
@@ -20,14 +20,24 @@ export interface AuthContextType {
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+function getValidInitialToken(): string | null {
+  const raw = storage.getToken();
+  if (!raw || isJwtExpired(raw)) {
+    if (raw) storage.clearAll();
+    return null;
+  }
+  return raw;
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(() => storage.getUser<User>());
-  const [token, setToken] = useState<string | null>(() => storage.getToken());
+  const [token, setToken] = useState<string | null>(() => getValidInitialToken());
+  const [user, setUser] = useState<User | null>(() => (getValidInitialToken() ? storage.getUser<User>() : null));
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   const refreshMe = useCallback(async () => {
     const currentToken = storage.getToken();
-    if (!currentToken) {
+    if (!currentToken || isJwtExpired(currentToken)) {
+      if (currentToken) storage.clearAll();
       setUser(null);
       setToken(null);
       setIsLoading(false);

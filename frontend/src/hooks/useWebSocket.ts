@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { WebSocketNotificationEvent } from '../types/notification';
+import { isJwtExpired, storage } from '../utils/storage';
 
 export type WebSocketStatus = 'connected' | 'connecting' | 'disconnected' | 'error';
 
@@ -43,6 +44,11 @@ export function useWebSocket({ token, onMessage, enabled = true }: UseWebSocketO
 
     function connect() {
       if (!isMounted || !token) return;
+      if (isJwtExpired(token)) {
+        storage.clearAll();
+        window.dispatchEvent(new CustomEvent('auth:unauthorized'));
+        return;
+      }
 
       try {
         setStatus('connecting');
@@ -82,9 +88,10 @@ export function useWebSocket({ token, onMessage, enabled = true }: UseWebSocketO
           setStatus('disconnected');
           wsRef.current = null;
 
-          // Do not reconnect if rejected due to 4001 (unauthorized) or 4003 (forbidden)
-          if (event.code === 4001 || event.code === 4003) {
-            if (event.code === 4001) {
+          // Do not reconnect if rejected due to 4001/4003 or an expired JWT
+          if (event.code === 4001 || event.code === 4003 || isJwtExpired(token)) {
+            if (event.code === 4001 || isJwtExpired(token)) {
+              storage.clearAll();
               window.dispatchEvent(new CustomEvent('auth:unauthorized'));
             }
             return;

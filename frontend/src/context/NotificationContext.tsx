@@ -43,7 +43,7 @@ export interface NotificationContextType {
 export const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
 
 export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { token, isAuthenticated } = useAuth();
+  const { token, isAuthenticated, isLoading: authLoading } = useAuth();
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState<number>(0);
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -197,10 +197,11 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const { status: wsStatus } = useWebSocket({
     token,
     onMessage: handleWsMessage,
-    enabled: isAuthenticated,
+    enabled: isAuthenticated && !authLoading,
   });
 
   useEffect(() => {
+    if (authLoading) return;
     if (isAuthenticated) {
       fetchUnreadCount();
       fetchNotifications();
@@ -209,15 +210,15 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       setUnreadCount(0);
       setPreferences(null);
     }
-  }, [isAuthenticated, fetchUnreadCount, fetchNotifications]);
+  }, [authLoading, isAuthenticated, fetchUnreadCount, fetchNotifications]);
 
   // When WebSocket reconnects, refetch unread count and notifications to ensure no missed events
   useEffect(() => {
-    if (isAuthenticated && wsStatus === 'connected') {
+    if (!authLoading && isAuthenticated && wsStatus === 'connected') {
       fetchUnreadCount();
       fetchNotifications();
     }
-  }, [isAuthenticated, wsStatus, fetchUnreadCount, fetchNotifications]);
+  }, [authLoading, isAuthenticated, wsStatus, fetchUnreadCount, fetchNotifications]);
 
   const value: NotificationContextType = {
     notifications,
