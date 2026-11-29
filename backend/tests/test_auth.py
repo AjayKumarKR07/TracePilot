@@ -182,8 +182,8 @@ class TestRegistration:
             response = client.post("/auth/register", json=payload)  # duplicate
         assert response.status_code == 409
 
-    def test_admin_registration_allowed(self) -> None:
-        """Attempting to register as ADMIN is allowed in demo version."""
+    def test_admin_registration_blocked(self) -> None:
+        """Public ADMIN registration must be rejected (ADMIN is seeded only)."""
         import uuid
         response = client.post("/auth/register", json={
             "full_name": "Admin Attempt",
@@ -191,7 +191,7 @@ class TestRegistration:
             "password": "SecurePass123",
             "role": "ADMIN",
         })
-        assert response.status_code in (200, 201)
+        assert response.status_code in (403, 422)
 
 
 # =========================================================================== #
