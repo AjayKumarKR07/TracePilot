@@ -15,7 +15,7 @@
 [![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.0-D71F00?style=for-the-badge&logo=sqlalchemy&logoColor=white)](https://www.sqlalchemy.org/)
 [![Alembic](https://img.shields.io/badge/Alembic-1.19.1-6BA814?style=for-the-badge&logo=alembic&logoColor=white)](https://alembic.sqlalchemy.org/)
 
-[![React](https://img.shields.io/badge/React-18%2B-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
+[![React](https://img.shields.io/badge/React-19%2B-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Vite](https://img.shields.io/badge/Vite-5.4-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
 
@@ -45,12 +45,12 @@
 | --------------------------- | ------------------------------------------------------------ |
 | **Current Version**         | `v1.0.0`                                                     |
 | **Status**                  | 🟢 Active Development                                        |
-| **Backend Framework**       | FastAPI `0.141.1` (Python `3.10+`)                           |
-| **Frontend Framework**      | React `18+` + TypeScript `5.7` + Vite `5.4`                  |
-| **UI & Styling**            | Vanilla CSS + CSS Design Tokens (dark glassmorphic theme)    |
+| **Backend Framework**       | FastAPI `0.141.1` (Python `3.11+`)                           |
+| **Frontend Framework**      | React `19.2` + TypeScript `5.7` + Vite `5.4`                 |
+| **UI & Styling**            | 3D Obsidian Glassmorphism Landing Page + Dark-First CSS Design Tokens (with Light Mode parity) |
 | **Database**                | PostgreSQL `14+`                                             |
 | **ORM & Migrations**        | SQLAlchemy `2.0` (async) + Alembic `1.19.1`                  |
-| **Authentication**          | JWT (`httponly` cookies + refresh tokens) + Bcrypt           |
+| **Authentication**          | JWT Bearer Tokens (client expiry guard) + Bcrypt + Restricted Admin Seed |
 | **Real-Time Communication** | WebSocket (`websockets`) — DB-persisted + broadcast          |
 | **Testing Framework**       | Pytest `9.1.1` — **520 passing, 10 skipped**                 |
 | **AI Advisory Engine**      | Google Gemini (`gemini-2.0-flash`) & Groq (primary default)  |
@@ -65,8 +65,9 @@ TracePilot provides a centralized, full-stack platform for managing software dev
 
 The system provides:
 
-* 🔐 JWT authentication with `httponly` cookie storage and refresh token rotation
-* 👥 Role-Based Access Control (RBAC) — three canonical roles: `ADMIN`, `DEVELOPER`, `USER`
+* 🔐 JWT Bearer authentication with Bcrypt hashing and automatic expired-token cleanup
+* 👥 Strict Role-Based Access Control (RBAC) — public signup for `USER` & `DEVELOPER` only; `ADMIN` seeded & portal-locked
+* 🎨 3D Obsidian Glassmorphism Homepage featuring cursor parallax, interactive 4-tab workspace preview, kinetic metrics, and aurora AI reveal banner
 * 🐞 Issue and defect tracking with concurrent-safe key generation
 * 📁 Project management with unique project-key enforcement
 * 🏃 Agile sprint planning with a 6-state FSM lifecycle
@@ -331,11 +332,13 @@ Restart the backend server after updating `.env`. The AI assistant will automati
 
 TracePilot operates strictly on three canonical application roles:
 
-| Role        | Access & Responsibilities                                                                      |
-| ----------- | ---------------------------------------------------------------------------------------------- |
-| `ADMIN`     | System administration, user governance, project management, sprint approvals, defect triaging, developer workload distribution, and audit access |
-| `DEVELOPER` | Defect investigation, root-cause resolution, code fix implementation, test execution and verification, sprint delivery, and completion submission |
-| `USER`      | Standard authenticated portal access, defect reporting, reproduction clarification, and post-resolution acceptance verification   |
+| Role        | Registration | Access & Responsibilities                                                                      |
+| ----------- | ------------ | ---------------------------------------------------------------------------------------------- |
+| `ADMIN`     | **Seeded Only** (`seed_admin.py`) | Exclusive Admin Portal governance, user management, project creation, sprint approvals, defect triaging, developer workload allocation, and immutable audit access |
+| `DEVELOPER` | Public Signup | Defect investigation, root-cause resolution, code fix implementation, test execution and verification, sprint delivery, and completion submission |
+| `USER`      | Public Signup | Standard authenticated portal access, defect reporting, reproduction clarification, and post-resolution acceptance verification   |
+
+> 🔒 **Admin Isolation:** Public registration (`POST /auth/register` and `/register` UI) permits **`USER`** and **`DEVELOPER`** accounts only. Attempts to register as `ADMIN` are rejected by Pydantic schema validation (`422`) and route-level guards (`403`), and `/admin*` routes are protected by `RoleProtectedRoute` + server-side `require_role(UserRole.ADMIN)`.
 
 ### Role Permissions Matrix
 
@@ -376,16 +379,17 @@ The following elements exist strictly as legacy database compatibility mechanism
 
 # 🔐 Authentication & Security
 
-TracePilot provides secure authentication and authorization mechanisms.
+TracePilot enforces layered authentication and role-based authorization across API, WebSocket, and frontend layers.
 
 ### Features
 
-* JWT-based authentication stored in `httponly` cookies (not `localStorage`) to prevent XSS token theft
-* Automatic refresh-token rotation for seamless session continuity
-* Secure bcrypt password hashing
+* JWT Bearer authentication (`HS256`) with configurable token expiration (`ACCESS_TOKEN_EXPIRE_MINUTES`)
+* Client-side `isJwtExpired` guard + Axios `401` interceptor (`auth:unauthorized`) preventing stale-token API & WebSocket reconnect loops
+* Secure Bcrypt password hashing
+* Public registration restricted to `USER` and `DEVELOPER` (schema + route guards block `ADMIN` signup)
+* Exclusive Admin provisioning via `backend/seed_admin.py` and frontend `RoleProtectedRoute` guards
 * Role-Based Access Control (RBAC) with `require_role()` dependency on every sensitive route
-* Protected API routes with dependency-based authorization
-* Token-based authenticated WebSocket connections
+* Token-authenticated WebSocket connections (`/ws/notifications?token=<JWT>`)
 * Secure environment configuration — all secrets via `.env`, never committed
 
 ### Authentication Flow
@@ -394,23 +398,23 @@ TracePilot provides secure authentication and authorization mechanisms.
 User
  │
  ▼
-Login / Registration
+Login (/auth/login) or Public Registration (USER / DEVELOPER only)
  │
  ▼
-bcrypt Credential Validation
+Bcrypt Credential Validation
  │
  ▼
-JWT Access Token (httponly cookie) + Refresh Token
+JWT Access Token (Authorization: Bearer <token>)
  │
  ▼
-Protected API Request
+Protected API Request / WebSocket Handshake
  │
- ▼
-require_role() Dependency Check
- │
- ├── ADMIN
- ├── DEVELOPER
- └── USER
+ ├── Client-side JWT exp check + 401 handler
+ └── Server-side require_role() Dependency Check
+      │
+      ├── ADMIN     (Seeded Admin Portal only)
+      ├── DEVELOPER
+      └── USER
 ```
 
 ---
@@ -834,10 +838,10 @@ Webhook endpoints are protected and validated according to the backend integrati
 ### Frontend Architecture
 | Technology | Version | Purpose |
 | :--- | :--- | :--- |
-| **React** | `18+` | Declarative UI component tree and state model |
+| **React** | `19.2` | Declarative UI component tree and state model |
 | **TypeScript** | `5.7` | Compile-time type safety across API and components |
 | **Vite** | `5.4` | Fast HMR dev server and production asset bundler |
-| **Vanilla CSS + Design Tokens** | — | Curated dark/light theme tokens and layout system |
+| **Vanilla CSS + Design Tokens** | — | 3D Obsidian Glassmorphism landing page + dark-first tokens with light mode parity |
 | **Lucide React** | latest | Modern, consistent SVG interface iconography |
 | **Plotly.js & Recharts** | — | Interactive defect distribution and burndown charts |
 
@@ -859,33 +863,40 @@ TracePilot/
 │   │   ├── routes/             # FastAPI REST and WebSocket endpoints
 │   │   ├── services/           # Business logic: Auth, Issue, Sprint, Analytics, AI, PDF
 │   │   └── utils/              # Helpers, security decorators, dependencies
-│   ├── tests/                  # Pytest automated test suites (520 passing)
+│   ├── tests/                  # Pytest automated test suites (520 passing, 10 skipped)
 │   │   ├── conftest.py
 │   │   ├── test_issues.py           # Issue lifecycle + concurrent key generation
-│   │   ├── test_sprint_approval.py  # 25 sprint FSM + approval workflow tests
+│   │   ├── test_sprint_approval.py  # Sprint FSM + approval workflow tests
 │   │   ├── test_sprint_deletion.py  # Sprint deletion safeguards
 │   │   ├── test_sprint_persistence.py
 │   │   ├── test_e2e_workflow.py     # Full end-to-end lifecycle
 │   │   ├── test_analytics.py
-│   │   ├── test_auth.py
+│   │   ├── test_auth.py             # Login, registration (ADMIN signup blocked), JWT
 │   │   ├── test_notifications.py
 │   │   ├── test_websocket.py
 │   │   ├── test_audit.py
-│   │   └── ...                      # 25 test modules total
+│   │   └── ...                      # 24 test modules total
+│   ├── seed_admin.py           # One-time administrator provisioning script
 │   ├── requirements.txt        # Backend dependency specifications
 │   └── alembic.ini             # Migration engine configuration
 │
 ├── frontend/
+│   ├── public/
+│   │   └── 3d/                 # Studio 3D obsidian glass renders for landing page
 │   ├── src/
-│   │   ├── components/         # Reusable UI components: Admin, Dashboard, Sprints
-│   │   ├── pages/              # Full-page views: Dashboard, Issues, Sprints, Admin
+│   │   ├── components/         # Reusable UI components: Admin, Dashboard, Home, Sprints
+│   │   │   └── home/home.css   # 3D glassmorphism & interactive homepage styles
+│   │   ├── context/            # AuthContext, NotificationContext, ThemeContext
+│   │   ├── hooks/              # useAuth, useNotifications, useWebSocket
+│   │   ├── pages/              # Full-page views: Home, Auth, Dashboard, Issues, Sprints, Admin
+│   │   │   ├── HomePage.tsx
 │   │   │   ├── AdminDashboardPage.tsx
 │   │   │   ├── AdminSprintsPage.tsx
 │   │   │   ├── AdminSprintApprovalsPage.tsx
 │   │   │   ├── DeveloperDashboardPage.tsx
 │   │   │   ├── DeveloperSprintsPage.tsx
 │   │   │   └── ...
-│   │   ├── services/           # Frontend API integration clients
+│   │   ├── utils/              # storage.ts (with JWT expiry guard), formatters, pdfGenerator
 │   │   ├── types/              # TypeScript interfaces and domain schemas
 │   │   ├── App.tsx             # Application router and layout tree
 │   │   └── index.css           # Core design tokens and global styles
@@ -893,7 +904,7 @@ TracePilot/
 │   ├── tsconfig.json           # TypeScript compiler configuration
 │   └── vite.config.ts          # Vite build and proxy configuration
 │
-├── scripts/                    # E2E workflow and encoding validation scripts
+├── scripts/                    # E2E workflow (verify_e2e_workflow.py) & encoding checks
 ├── LICENSE                     # MIT License
 └── README.md                   # Project documentation
 ```
@@ -923,7 +934,7 @@ cd TracePilot
 
 **Windows PowerShell:**
 
-> ⚠️ **Windows Note:** Python 3.14 has a known `venv` bug on Windows and `uvicorn.exe` may be blocked by AppControl/AppLocker policies. Use **Python 3.11** explicitly and always start the server via `python -m uvicorn` (not the `uvicorn` binary).
+> ⚠️ **Windows Note:** Python 3.14 has a known `venv` bug on Windows and `uvicorn.exe` / native `.pyd` extensions may be blocked by Windows Smart App Control. Use **Python 3.11** explicitly, run `Unblock-File` on `.venv`, and start the server via `python -m uvicorn`.
 
 ```powershell
 cd backend
@@ -934,6 +945,9 @@ C:\Users\<YourUsername>\AppData\Local\Programs\Python\Python311\python.exe -m ve
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
+
+# Unblock native .pyd packages if Windows Smart App Control is enabled
+Get-ChildItem -Path .venv -Recurse | Unblock-File
 ```
 
 **macOS / Linux:**
@@ -969,7 +983,6 @@ DB_NAME=bugtracker_db
 JWT_SECRET_KEY=generate_with_python_secrets_token_hex
 JWT_ALGORITHM=HS256
 ACCESS_TOKEN_EXPIRE_MINUTES=60
-REFRESH_TOKEN_EXPIRE_DAYS=7
 
 # AI Provider Configuration (Optional)
 AI_ENABLED=true
@@ -982,23 +995,24 @@ GEMINI_API_KEY=your_gemini_api_key   # Only if AI_PROVIDER=gemini
 
 > 🔒 **Security Notice:** Never commit `.env` files, database passwords, JWT secrets, or API keys into version control.
 
-### Database Setup & Schema Migrations
-Ensure PostgreSQL is running and the database (e.g. `bugtracker_db`) exists, then run Alembic migrations:
+### Database Setup, Migrations & Admin Seed
+Ensure PostgreSQL is running and the database (e.g. `bugtracker_db`) exists, then run Alembic migrations and seed the sole Administrator account:
 
 **Windows PowerShell:**
 ```powershell
 python -m alembic upgrade head
+python -m alembic current
+python seed_admin.py
 ```
 
 **macOS / Linux:**
 ```bash
 alembic upgrade head
+alembic current
+python seed_admin.py
 ```
 
-Verify current revision:
-```powershell
-python -m alembic current
-```
+> 🔐 **Note:** Public `/register` creates `USER` and `DEVELOPER` accounts only. `seed_admin.py` provisions the single `ADMIN` account safely (idempotent — skips if already present).
 
 ### Launch Backend Server
 
@@ -1020,9 +1034,12 @@ Health check endpoint: `http://127.0.0.1:8000/health`
 ## 3️⃣ Frontend Setup (React + TypeScript + Vite)
 
 Open a new terminal window:
-```bash
+```powershell
 cd frontend
 npm install
+
+# Windows Smart App Control: unblock native .node binaries (rollup, esbuild, etc.)
+Get-ChildItem -Path node_modules -Recurse | Unblock-File
 ```
 
 Configure `frontend/.env` (refer to `frontend/.env.example`):
@@ -1036,6 +1053,23 @@ Start the Vite development server:
 npm run dev
 ```
 Frontend web application will be accessible at: `http://localhost:5173`
+
+---
+
+## 4️⃣ Daily Startup Commands (After Initial Setup)
+
+**Terminal 1 — Backend (`TracePilot/backend`):**
+```powershell
+cd backend
+.\.venv\Scripts\Activate.ps1
+python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+**Terminal 2 — Frontend (`TracePilot/frontend`):**
+```powershell
+cd frontend
+npm run dev
+```
 
 ---
 
@@ -1121,7 +1155,7 @@ TracePilot features a comprehensive automated test harness validating role-based
 Run the complete backend test suite:
 ```powershell
 cd backend
-pytest tests -q
+python -m pytest tests -q
 ```
 *Current Verified Test Results:* **520 passed, 10 skipped, 0 failures.**
 
@@ -1179,13 +1213,17 @@ pytest tests/test_notifications.py tests/test_websocket.py -v
 | `test_health.py` | Backend health checks |
 | `test_database.py` | Database connectivity |
 
-### Frontend Production Build & Type Safety
-Validate TypeScript compilation and Rollup asset bundling:
+### Frontend Production Build, Linting & Encoding Check
+Validate TypeScript compilation, Vite bundling, oxlint rules, and UTF-8 encoding:
 ```bash
 cd frontend
-npm run build
+npm run build        # Clean build (0 errors) -> dist/
+npm run lint         # oxlint (0 errors across 128 files)
+
+# From repo root (with backend venv activated):
+python scripts/check_admin_encoding.py --all   # 0 issues across 91 files
+python scripts/verify_e2e_workflow.py          # 14 / 14 E2E modules pass
 ```
-*Status:* **Clean build (0 errors)** generating optimized assets in `dist/`.
 
 ---
 
@@ -1242,8 +1280,9 @@ Report Timestamp & Page Numbers
 
 * [x] Project foundation & PostgreSQL integration
 * [x] Alembic migrations
-* [x] JWT authentication with `httponly` cookies & refresh tokens
-* [x] Role-Based Access Control (3 canonical roles)
+* [x] JWT authentication with client-side expiry guard & Bcrypt hashing
+* [x] Role-Based Access Control (3 canonical roles; public registration locked to `USER` & `DEVELOPER`, exclusive `seed_admin.py` Admin provisioning)
+* [x] 3D Obsidian Glassmorphism Landing Page with interactive 4-tab workspace preview & light-mode parity
 * [x] Project management with key uniqueness
 * [x] Issue tracking with concurrent-safe key generation
 * [x] Precise conflict detection (SQLSTATE 23505 + constraint name)
